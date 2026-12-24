@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.6.2 — Correction des données MEGA BOUTIQUE
+# MEGA SERVICES ERP — V1.6.3 — Correction du catalogue public
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,15 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Correctif V1.6.3 — Catalogue public
+
+Le module public appelait une fonction inexistante (`shuffleCatalog`). Elle est désormais exportée et importée explicitement par le module de pagination. Le mélange aléatoire ne modifie pas les données ni les identifiants. Les pages et filtres utilisent le même ordre au cours d'une consultation. Les fiches produit et service sont recherchées directement dans les offres disponibles, sans dépendre du mélange. Logo réduit et lien de retour au catalogue rétabli. La connexion acheteur conserve la fiche d'origine ; le lien de gestion professionnelle conserve sa destination.
+
+- Déployer le dossier `public` entier. Aucune nouvelle migration SQL si 0007 est déjà appliquée.
+- Catalogue : https://megaservices.pages.dev/boutique-pro?v=1.6.3
+- Gestion : https://megaservices.pages.dev/gestion/dashboard?v=1.6.3
+- Les tests locaux exécutent les vrais modules avec 53 offres et vérifient trois pages, recherche, catalogue vide, produit, service, vitrine, panier, favoris et accès invité. Exécuter `node --experimental-vm-modules tests/catalogue-render.cjs`. Les tests API et de gestion sont également réalisés. Le test Chromium réel a été tenté, mais le binaire du navigateur est absent ; le test de rendu utilise un DOM simulé. Aucun déploiement distant n'a été effectué.
 
 ## Correctif V1.6.2 — Initialisation des registres Boutique
 

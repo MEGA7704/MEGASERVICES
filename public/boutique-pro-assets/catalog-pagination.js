@@ -1,3 +1,13 @@
+// Fisher–Yates, without mutating the server response. Shuffle once per catalogue visit.
+export function shuffleCatalog(items,random=Math.random){
+ if(!Array.isArray(items))throw new Error('Le catalogue est momentanément indisponible.');
+ const result=items.slice();
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
 export const CATALOG_PAGE_SIZE=24;
 export function paginateCatalog(items,index=0){
  const total=items.length,pages=Math.max(1,Math.ceil(total/CATALOG_PAGE_SIZE));

@@ -290,9 +290,9 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.2");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.3");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
- for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test"]){
+ for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test","/service/test","/boutique/test","/boutiques","/produits","/services"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
  }
  assert.ok(seen.every(p=>p==="/boutique-pro-assets/gestion"||p==="/boutique-pro-assets/"),"requests use only pretty paths");
@@ -301,7 +301,22 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  env.ASSETS=saved;
  console.log("OK V1.6.2 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.");
 }
+// V1.6.3: shuffle is a permutation, never changes source or loses items.
+{
+ const {shuffleCatalog,paginateCatalog}=await import("../public/boutique-pro-assets/catalog-pagination.js");
+ const original=Array.from({length:51},(_,i)=>i), shuffled=shuffleCatalog(original,()=>0);
+ assert.deepEqual(original,Array.from({length:51},(_,i)=>i));
+ assert.equal(new Set(shuffled).size,51);assert.notDeepEqual(shuffled,original);
+ assert.deepEqual([...paginateCatalog(shuffled,0).items,...paginateCatalog(shuffled,1).items,...paginateCatalog(shuffled,2).items],shuffled);
+ assert.deepEqual(shuffleCatalog([]),[]);assert.deepEqual(shuffleCatalog([1]),[1]);
+ console.log("OK V1.6.3: mélange sans doublon ni perte, pagination complète, catalogue vide.");
+}
 if(process.env.MEGA_BROWSER_TEST==="1"){
+ cookie=acookie;proSeller=true;proCsrf=am.csrf;
+ const more=await pro("load");
+ for(let i=0;i<27;i++)more.data.products.push({id:"test-public-"+i,name:"Offre pagination "+i,code:"PAGE"+i,type:"Produit",category:"Pagination",price:500,cost:100,stock:9,published:true,publicDescription:"Test",publicImage:""});
+ await pro("save","POST",{version:more.version,data:more.data});
+
  const {createServer}=await import("node:http");const {readFile}=await import("node:fs/promises");const {resolve,extname}=await import("node:path");const {fileURLToPath}=await import("node:url");
  const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".json":"application/json"};
  const rootDir=fileURLToPath(new URL("../public/",import.meta.url));env.ASSETS={fetch:async r=>{let path=new URL(r.url).pathname;if(path==="/boutique-pro-assets/gestion")path+=".html";if(path==="/boutique-pro-assets/")path+="index.html";const file=resolve(rootDir,"."+ (path==="/"?"/index.html":path));if(!file.startsWith(rootDir))return new Response("Forbidden",{status:403});try{return new Response(await readFile(file),{headers:{"Content-Type":mime[extname(file)]||"application/octet-stream"}})}catch{return new Response("Not found",{status:404})}}};
@@ -311,7 +326,7 @@ if(process.env.MEGA_BROWSER_TEST==="1"){
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",headless:true,args:["--no-sandbox"]});const base="http://127.0.0.1:"+server.address().port;const context=await browser.newContext({viewport:{width:1400,height:900}});const page=await context.newPage();let errors=[];page.on("pageerror",e=>errors.push(e.message));await context.addCookies([{name:"mega_session",value:acookie.split("=")[1],url:base}]);
-  await page.goto(base+"/apps/boutique/tableau-de-bord");await page.waitForURL("**/gestion/dashboard");await page.locator("#dashboard.active").waitFor();await page.waitForTimeout(300);
+  await page.goto(base+"/apps/boutique/tableau-de-bord");await page.waitForURL(/\/gestion\/dashboard(?:\?.*)?$/);await page.locator("#dashboard.active").waitFor();await page.waitForTimeout(300);
   await page.goto(base+"/gestion/produits");await page.locator("#products.active").waitFor();await page.locator("#productsTable").getByText("Article A",{exact:true}).waitFor();assert.equal(await page.locator("#productDialog").count(),1);
   for(const route of ["clients","ventes","creances","stocks","tresorerie","obligations","cloture","depenses","rapports","etiquettes","parametres","commandes"]){await page.goto(base+"/gestion/"+route);await page.waitForTimeout(150);assert.equal(await page.locator(".page.active").count(),1,route);}
   await page.goto(base+"/gestion/dashboard");await page.screenshot({path:"/tmp/mega-v16-dashboard.png",fullPage:true});assert.deepEqual(errors,[]);
