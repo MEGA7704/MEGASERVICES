@@ -4,7 +4,7 @@ const base=require('node:path').join(__dirname,'../public/');
 async function boot(url,role=null,loginRole="admin"){
  const nodes=new Map(),handlers={},calls=[],alerts=[];
  function get(q){
-  if(!nodes.has(q)){let html='';const n={style:{},open:false,textContent:'',dataset:{},disabled:false,value:'',querySelector:get,querySelectorAll:()=>[],classList:{toggle(){}},addEventListener(){},setAttribute(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){this.innerHTML=''}};
+  if(!nodes.has(q)){let html='';const attrs=new Map(),classes=new Set();const n={style:{},open:false,textContent:'',dataset:{},disabled:false,value:'',querySelector:get,querySelectorAll:()=>[],classList:{toggle(k,v){if(v===undefined)v=!classes.has(k);if(v)classes.add(k);else classes.delete(k);return v},add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},addEventListener(){},setAttribute(k,v){attrs.set(k,String(v))},getAttribute:k=>attrs.get(k)||null,focus(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){this.innerHTML=''}};
    Object.defineProperty(n,'innerHTML',{get:()=>html,set:v=>{html=v;for(const m of v.matchAll(/id="([^"]+)"/g))get('#'+m[1]);}});
    nodes.set(q,n);
   }return nodes.get(q);
@@ -12,7 +12,7 @@ async function boot(url,role=null,loginRole="admin"){
  let me=role?{id:'admin-id',name:'Test',tenant_id:'tenant-a',role}:null;const payloads=[];
  const route={href:'https://mega.test'+url,pathname:url.split('?')[0],search:url.includes('?')?'?'+url.split('?')[1]:'',origin:'https://mega.test',assign(){}};
  function setRoute(href){const u=new URL(href,route.origin);route.href=u.href;route.pathname=u.pathname;route.search=u.search;}
- const document={querySelector:get,querySelectorAll:()=>[],addEventListener:(name,fn)=>handlers[name]=fn,title:''};
+ const document={querySelector:get,querySelectorAll:()=>[],addEventListener:(name,fn)=>handlers[name]=fn,removeEventListener:(name,fn)=>{if(handlers[name]===fn)delete handlers[name]},title:''};
  const sandbox=vm.createContext({document,location:route,window:null,URL,URLSearchParams,console,FormData:class{constructor(t){this.t=t}*[Symbol.iterator](){yield*Object.entries(this.t.values||{})}},setTimeout:()=>0,clearTimeout(){},navigator:{},history:{replaceState(a,b,h){setRoute(h)},pushState(a,b,h){setRoute(h)}},addEventListener(){},fetch:async(path,opts)=>{calls.push([path,opts.method]);let status=200,body;
  if(path==='/api/me'){body=me||{error:'Connexion requise'};status=me?200:401}
  else if(path==='/api/login'||path==='/api/register'){const d=JSON.parse(opts.body);payloads.push(d);if(d.email==='bad@example.test'){status=401;body={error:'Identifiants invalides'}}else{me={id:'test-id',name:'Test',tenant_id:'tenant-a',role:path==='/api/register'?'admin':loginRole};body={ok:true};if(path==='/api/register')status=201}}
@@ -23,11 +23,12 @@ async function boot(url,role=null,loginRole="admin"){
  else if(path==='/api/setup')body={initialized:true};
  else if(path==='/api/recovery/request')body={ok:true,message:'Demande transmise'};
  else if(path==='/api/password-recovery')body=[{id:'r1',name:'Agent',email:'agent@example.test',role:role==='superadmin'?'admin':'agent',company:'Entreprise A',requested_at:100,expires_at:200,status:'pending'}];
- else if(path==='/api/subscriptions')body=[];
+ else if(path==='/api/subscriptions')body=Object.keys(sandbox.CATALOG).map(product_id=>({product_id,tenant_id:'tenant-a'}));
+ else if(path.startsWith('/api/stats/'))body=[];
  else {status=404;body={error:'Unknown '+path}}
  return {ok:status>=200&&status<300,status,json:async()=>body}},alert:m=>alerts.push(m)});
  sandbox.window=sandbox;
- for(const file of ['catalog.js','routes.js','app.js'])vm.runInContext(fs.readFileSync(base+file,'utf8'),sandbox,{filename:file});
+ for(const file of ['catalog.js','routes.js','erp-drawer.js','app.js'])vm.runInContext(fs.readFileSync(base+file,'utf8'),sandbox,{filename:file});
  await new Promise(r=>setTimeout(r,10));
  return {get,handlers,calls,sandbox,route,payloads,click(href){handlers.click({button:0,preventDefault(){},target:{closest:q=>q==='a[data-route]'?{href:'https://mega.test'+href}:null}})},async submit(mode,values){await get('#'+mode+'-form').onsubmit({preventDefault(){},target:{querySelector:()=>({disabled:false}),values}})},html:()=>get('#app').innerHTML};
 }
@@ -70,6 +71,28 @@ async function boot(url,role=null,loginRole="admin"){
  assert.equal(d.get('#professional-auth').open,false);assert.equal(d.route.pathname,'/espace/catalogue');assert.equal(d.payloads[0].accept,true);
  assert.equal(d.payloads[0].role,undefined);
  d=await boot('/logiciels');d.click('/connexion');assert.equal(d.get('#professional-auth').open,true);d.get('#professional-close').onclick();assert.equal(d.route.pathname,'/logiciels');assert.equal(d.get('#professional-auth').open,false);
- console.log('OK V1.7.5 : popup professionnel, inscription, erreurs, fermeture, quatre rôles orientés automatiquement et aucune sélection de rôle.');
+ 
+ // Verify drawer on every app shell, including historic boutique management; new seller page has separate test.
+ const keys=Object.keys(d.sandbox.CATALOG);assert.equal(keys.length,16);
+ for(const product of keys){
+   const url='/apps/'+product+'/tableau-de-bord'+(product==='boutique'?'?ancien=1':'');
+   d=await boot(url,'admin');assert.equal(d.get('#erpDrawerHost').hidden,false,product);
+   assert.match(d.get('#erpDrawerHost').innerHTML,/href="\/espace\/mes-logiciels"/);
+   assert.equal(d.get('#erpDrawerPanel').hidden,true);
+   d.get('#erpDrawerToggle').onclick();assert.equal(d.get('#erpDrawerPanel').hidden,false);
+   d.get('#erpDrawerToggle').onclick();assert.equal(d.get('#erpDrawerPanel').hidden,true);
+ }
+ for(const role of ['agent','viewer','superadmin']){
+  d=await boot('/apps/banque/tableau-de-bord',role);
+  const menu=d.get('#erpDrawerHost').innerHTML;
+  if(role==='superadmin'){assert.match(menu,/\/superadmin\/tableau-de-bord/);assert.doesNotMatch(menu,/\/espace\/utilisateurs/)}
+  else{assert.match(menu,/\/espace\/mes-logiciels/);assert.doesNotMatch(menu,/\/espace\/utilisateurs|\/espace\/demandes-mot-de-passe|\/espace\/journal/)}
+ }
+ d=await boot('/apps/banque/tableau-de-bord','admin');d.get('#erpDrawerToggle').onclick();let prevented=false;
+ await d.get('#erpDrawerPanel').onclick({button:0,target:{closest:()=>({getAttribute:()=>'/espace/abonnements'})},preventDefault(){prevented=true}});
+ assert.ok(prevented);assert.equal(d.route.pathname,'/espace/abonnements');assert.equal(d.get('#erpDrawerHost').hidden,true);
+ d=await boot('/');assert.equal(d.get('#erpDrawerHost').hidden,true);
+ console.log('OK V1.7.7 : volet commun aux 16 logiciels, administrateur/agent/lecture seule/Super Admin, fermeture et navigation sans accès public.');
+console.log('OK V1.7.5 : popup professionnel, inscription, erreurs, fermeture, quatre rôles orientés automatiquement et aucune sélection de rôle.');
  console.log('OK V1.7 interface simulée : connexion, affichage/masquage, retour logiciel, demande, code, listes administrateur/Super Admin et agent interdit.');
 })().catch(e=>{console.error(e);process.exitCode=1});

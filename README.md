@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.5 — Popup de connexion professionnelle
+# MEGA SERVICES ERP — V1.7.7 — Volet ERP dans tous les logiciels
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,12 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.7 — Volet ERP dans tous les logiciels
+L’étiquette ESPACE ERP est désormais affichée sur chaque page des 16 logiciels professionnels, y compris MEGA BOUTIQUE intégrale et ses anciennes rubriques. Les interactions sont partagées dans public/erp-drawer.js. Le menu est adapté au rôle : administrateur local, agent/lecture seule (sans liens de gestion des utilisateurs, demandes de mot de passe ou audit), Super Admin (rubriques de la super-administration). Les routes et leurs contrôles serveur sont inchangés. Le volet se referme à la sélection, au second clic, au clic extérieur, à Échap et à tout changement de page. Les menus métier sont conservés, avec déplacement des raccourcis Mes logiciels et demandes de mot de passe dans le volet. Une marge latérale protège les commandes du menu métier. Le volet n’est pas affiché sur les pages publiques ni dans l’espace acheteur. Redéployer le dossier public complet. Aucun SQL nouveau. Tests locaux des 16 logiciels et des rôles ; pas de déploiement distant.
+
+## V1.7.6 — Volet ERP rétractable
+Dans la gestion MEGA BOUTIQUE, le menu horizontal ne présente plus les liens Mes logiciels MEGA, Demandes de mot de passe et Anciennes commandes (V1.5). L’étiquette ESPACE ERP au milieu du bord gauche déploie verticalement les liens de l’espace professionnel (logiciels, catalogue, abonnements, paiements, profil, utilisateurs, demandes de mot de passe, journal d’audit, espace commercial, changement de mot de passe et accueil). Le volet se replie à la sélection, à un second clic, au clic extérieur ou à Échap. Les liens utilisent les routes ERP existantes et attendent les sauvegardes vendeur en cours avant navigation. Le lien des anciennes commandes est retiré, mais leurs données et leur ancienne route sont conservées. Aucun changement aux droits, aux commandes, ni aux liaisons D1/KV/R2. Déployer public complet. Aucune nouvelle migration. Tests locaux, pas de déploiement distant.
 
 ## V1.7.5 — Popup de connexion professionnelle
 Le menu public du portail contient Espace commercial, Nos logiciels et Connexion (plus de bouton Créer un compte dans le menu). Connexion ouvre un dialogue natif responsive avec deux modes, connexion et inscription. Le bouton d’inscription dans la bannière ouvre directement le mode inscription. Le formulaire professionnel unique utilise les API existantes /api/login et /api/register. Aucune sélection de rôle : le rôle enregistré côté serveur ouvre le tableau de bord Super Admin, le catalogue administrateur ou Mes logiciels pour agent/lecture seule. Les retours protégés valides sont conservés ; les contrôles de rôle et d’abonnement restent actifs. L’inscription publique crée uniquement un espace indépendant avec son administrateur. Les comptes des utilisateurs internes sont toujours créés par leur administrateur. Affichage/masquage du mot de passe et récupération professionnelle conservés. Les anciennes URL directes /connexion et /inscription restent fonctionnelles et les pages de récupération accessibles. Le popup acheteur reste indépendant. Aucune nouvelle migration ; redéployer public complet. Tests locaux API/DOM, pas de déploiement distant.
