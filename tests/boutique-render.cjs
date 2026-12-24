@@ -19,8 +19,8 @@ function dom(){
  return {document,nodes,get,events,startupError:()=>startupError};
 }
 async function test(data,label){
- const d=dom(),errors=[],redirects=[], location={pathname:'/gestion/dashboard',search:'',origin:'https://megaservices.pages.dev',href:'https://megaservices.pages.dev/gestion/dashboard',assign(href){redirects.push(href)}};
- const sandbox={console:{...console,error:(...e)=>errors.push(e.join(' '))},document:d.document,location,history:{replaceState(){},pushState(_,__,u){location.pathname=u}},crypto:require('node:crypto').webcrypto,URL,Blob,TextEncoder,structuredClone,setTimeout,clearTimeout,alert:e=>errors.push(String(e)),confirm:()=>false,fetch:async url=>{const r=String(url);const body=r.endsWith('/me')?{role:'ADMIN',shop:{id:'shop',name:data.company.name,plan:'STANDARD',status:'active'}}:r.endsWith('/load')?{data:structuredClone(data),csrf:'test',version:1,shop:data.company.name}:r.endsWith('/orders')?[]:{};return {ok:true,status:200,json:async()=>body}},addEventListener(){},removeEventListener(){},scrollTo(){},print(){}};
+ const d=dom(),errors=[],redirects=[],requests=[], location={pathname:'/gestion/dashboard',search:'',origin:'https://megaservices.pages.dev',href:'https://megaservices.pages.dev/gestion/dashboard',assign(href){redirects.push(href)}};
+ const sandbox={console:{...console,error:(...e)=>errors.push(e.join(' '))},document:d.document,location,history:{replaceState(){},pushState(_,__,u){location.pathname=u}},crypto:require('node:crypto').webcrypto,URL,Blob,TextEncoder,structuredClone,setTimeout,clearTimeout,alert:e=>errors.push(String(e)),confirm:()=>false,fetch:async url=>{const r=String(url);requests.push(r);const body=r.endsWith('/me')?{role:'ADMIN',shop:{id:'shop',name:data.company.name,plan:'STANDARD',status:'active'}}:r.endsWith('/load')?{data:structuredClone(data),csrf:'test',version:1,shop:data.company.name}:r.endsWith('/orders')?[]:{};return {ok:true,status:200,json:async()=>body}},addEventListener(){},removeEventListener(){},scrollTo(){},print(){}};
  sandbox.window=sandbox;vm.createContext(sandbox);
  vm.runInContext(schema,sandbox,{filename:'schema.js'});
  vm.runInContext(fs.readFileSync(path.join(dir,'../erp-drawer.js'),'utf8'),sandbox,{filename:'erp-drawer.js'});
@@ -40,6 +40,8 @@ async function test(data,label){
  tab.onclick();for(const fn of d.events.keydown||[])fn({key:'Escape',preventDefault(){}});assert.equal(panel.hidden,true);
  tab.onclick();vm.runInContext('navigate("products")',sandbox);assert.equal(panel.hidden,true);
  tab.onclick();let prevented=false;await panel.onclick({button:0,target:{closest:()=>({getAttribute:()=>'/espace/abonnements'})},preventDefault(){prevented=true}});assert.ok(prevented);assert.equal(panel.hidden,true);assert.deepEqual(redirects,['/espace/abonnements']);
+ assert.match(top,/href="\/espace\/mes-logiciels" id="shopExit"/);await d.get('shopExit').onclick({preventDefault(){}});assert.equal(redirects.at(-1),'/espace/mes-logiciels');assert.ok(!requests.some(x=>x.endsWith('/logout')));
+
 
  d.get('obMonth').value='2026-12';for(const name of ['dashboard','clients','products','labels','orders','sales','debts','stock','cash','obligations','closing','audit','expenses','reports','settings'])vm.runInContext('navigate('+JSON.stringify(name)+')',sandbox);
  await new Promise(r=>setTimeout(r,20));

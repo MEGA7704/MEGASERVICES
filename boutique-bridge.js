@@ -1,6 +1,6 @@
 const boutiquePages=/^\/(gestion(?:\/.*)?|client(?:\/.*)?|produit\/[^/]+|service\/[^/]+|boutique\/[^/]+|produits|services|boutiques|boutique-pro\/?|boutique-pro-assets(?:\/|\/(?:gestion|index)(?:\.html)?\/?)?)$/;
 const boutiqueSellerPage=path=>/^\/gestion(?:\/|$)/.test(path)||/^\/boutique-pro-assets\/gestion(?:\.html)?\/?$/.test(path);
-const boutiqueRevision="1.7.7";
+const boutiqueRevision="1.7.8";
 async function boutiqueHtml(req,env,url){
  const seller=boutiqueSellerPage(url.pathname);
  const target=new URL(seller?"/boutique-pro-assets/gestion":"/boutique-pro-assets/",url.origin);
@@ -11,7 +11,7 @@ async function boutiqueHtml(req,env,url){
  }
  const html=asset.ok?await asset.text():"";
  const valid=seller?html.includes('id="companyTop"')&&html.includes('id="dashboard"'):html.includes('id="mainNav"')&&html.includes('id="main"');
- if(!valid)return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MEGA BOUTIQUE — chargement</title><h1>MEGA BOUTIQUE : fichier de gestion indisponible</h1><p>Redéployez le dossier public complet de la version 1.7.7, incluant boutique-pro-assets et _worker.js.</p><p><a href="/espace/mes-logiciels">Retour aux logiciels MEGA</a></p></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ if(!valid)return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MEGA BOUTIQUE — chargement</title><h1>MEGA BOUTIQUE : fichier de gestion indisponible</h1><p>Redéployez le dossier public complet de la version 1.7.8, incluant boutique-pro-assets et _worker.js.</p><p><a href="/espace/mes-logiciels">Retour aux logiciels MEGA</a></p></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  const headers=new Headers(asset.headers);
  for(const k of ["Location","Content-Length","Content-Encoding","ETag","Last-Modified","Content-Range"])headers.delete(k);
  headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","no-store, max-age=0");headers.set("X-Mega-Boutique-Version",boutiqueRevision);headers.set("X-Mega-Boutique-Page",seller?"gestion":"catalogue");
@@ -103,7 +103,8 @@ async function boutiqueDispatch(req,env,url){
   if(!identity)return json({ok:true});
   if(req.method!=="POST"||req.headers.get("Origin")!==url.origin||req.headers.get("X-CSRF")!==identity.csrf)return json({error:"Origine ou session invalide"},403);
   if(identity.role==="CLIENT"){await run(env,"DELETE FROM market_buyer_sessions WHERE token_hash=?",await sha(marketToken(req)));return json({ok:true},200,{"Set-Cookie":buyerCookie("",0)})}
-  const token=(req.headers.get("Cookie")||"").match(/mega_session=([a-f0-9]+)/)?.[1];await run(env,"DELETE FROM sessions WHERE token_hash=?",await sha(token));return json({ok:true},200,{"Set-Cookie":cookie("",0)})
+  // Legacy seller logout means exit from Boutique, not the shared ERP session.
+  return json({ok:true,exit:"/espace/mes-logiciels"})
  }
  if(action!=="catalog"&&!action.startsWith("media/")&&!identity)return json({error:"Connexion ou abonnement MEGA BOUTIQUE actif requis."},401);
  // The bridge only accepts trusted session-derived identity. No independent GG login or central admin.

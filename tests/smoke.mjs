@@ -291,7 +291,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.7");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.8");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
  for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test","/service/test","/boutique/test","/boutiques","/produits","/services"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
@@ -437,4 +437,23 @@ if(process.env.MEGA_BROWSER_TEST==="1"){
  db.exec("DROP TABLE gg_client_state; ALTER TABLE gg_client_state_test_backup RENAME TO gg_client_state");
  assert.deepEqual(db.prepare("SELECT * FROM gg_client_state WHERE uid=?").get(buyer),original);
  console.log("OK V1.7.3 : session acheteur, accès professionnel refusé, données conservées, registre absent initialisé, registre invalide signalé sans écrasement.");
+}
+
+// V1.7.8: even a cached legacy seller client cannot revoke the shared ERP session.
+{
+ const buyerCookie=cookie;
+ cookie="";await req("login","POST",{email:"a@example.com",password:"recovered-password-2026"});
+ const professionalCookie=cookie;
+ proSeller=true;proCsrf=(await pro("me")).csrf;
+ const response=await worker.fetch(new Request("https://finalmega.test/api/boutique-pro/logout",{method:"POST",headers:{Cookie:professionalCookie,Origin:"https://finalmega.test","X-CSRF":proCsrf,"X-Mega-Boutique-Context":"seller","Content-Type":"application/json"},body:"{}"}),env);
+ assert.equal(response.status,200);assert.equal(response.headers.get("Set-Cookie"),null);
+ assert.equal((await response.json()).exit,"/espace/mes-logiciels");
+ assert.equal((await req("me")).role,"admin");assert.ok(Array.isArray(await req("subscriptions")));
+ // The buyer may still log out independently while retaining their ERP account.
+ cookie=buyerCookie;proSeller=false;proCsrf=(await pro("client/session")).csrf;
+ await pro("logout","POST",{});
+ await req("market/me","GET",undefined,401);
+ cookie=professionalCookie;assert.equal((await req("me")).role,"admin");
+ await req("logout","POST",{});cookie=professionalCookie;await req("me","GET",undefined,401);
+ console.log("OK V1.7.8 : sortie boutique historique non destructive ; session ERP conservée ; déconnexion acheteur indépendante ; déconnexion ERP réelle.");
 }

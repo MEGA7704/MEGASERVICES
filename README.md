@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.7 — Volet ERP dans tous les logiciels
+# MEGA SERVICES ERP — V1.7.8 — Session ERP conservée
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.8 — Sortie du logiciel sans déconnexion ERP
+Dans chaque logiciel, le bouton Quitter le logiciel revient à Mes logiciels (Espaces logiciels pour le Super Admin), sans révoquer le cookie ou la session ERP. Dans MEGA BOUTIQUE, le bouton retour attend les sauvegardes en cours avant de naviguer. L’ancienne API de déconnexion vendeur ne révoque plus la session ERP, y compris pour les anciennes pages encore en cache. La déconnexion générale reste disponible dans l’espace ERP avec le bouton Déconnexion ERP et révoque réellement la session professionnelle. La déconnexion acheteur reste indépendante. Les délais d’expiration, la révocation et les protections de compte en cas de changement de mot de passe sont inchangés. Pas de nouvelle migration. Redéployer public complet, dont _worker.js. Tests locaux API et interface simulée ; aucun déploiement distant.
 
 ## V1.7.7 — Volet ERP dans tous les logiciels
 L’étiquette ESPACE ERP est désormais affichée sur chaque page des 16 logiciels professionnels, y compris MEGA BOUTIQUE intégrale et ses anciennes rubriques. Les interactions sont partagées dans public/erp-drawer.js. Le menu est adapté au rôle : administrateur local, agent/lecture seule (sans liens de gestion des utilisateurs, demandes de mot de passe ou audit), Super Admin (rubriques de la super-administration). Les routes et leurs contrôles serveur sont inchangés. Le volet se referme à la sélection, au second clic, au clic extérieur, à Échap et à tout changement de page. Les menus métier sont conservés, avec déplacement des raccourcis Mes logiciels et demandes de mot de passe dans le volet. Une marge latérale protège les commandes du menu métier. Le volet n’est pas affiché sur les pages publiques ni dans l’espace acheteur. Redéployer le dossier public complet. Aucun SQL nouveau. Tests locaux des 16 logiciels et des rôles ; pas de déploiement distant.

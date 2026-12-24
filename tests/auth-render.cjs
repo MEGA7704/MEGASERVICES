@@ -16,6 +16,7 @@ async function boot(url,role=null,loginRole="admin"){
  const sandbox=vm.createContext({document,location:route,window:null,URL,URLSearchParams,console,FormData:class{constructor(t){this.t=t}*[Symbol.iterator](){yield*Object.entries(this.t.values||{})}},setTimeout:()=>0,clearTimeout(){},navigator:{},history:{replaceState(a,b,h){setRoute(h)},pushState(a,b,h){setRoute(h)}},addEventListener(){},fetch:async(path,opts)=>{calls.push([path,opts.method]);let status=200,body;
  if(path==='/api/me'){body=me||{error:'Connexion requise'};status=me?200:401}
  else if(path==='/api/login'||path==='/api/register'){const d=JSON.parse(opts.body);payloads.push(d);if(d.email==='bad@example.test'){status=401;body={error:'Identifiants invalides'}}else{me={id:'test-id',name:'Test',tenant_id:'tenant-a',role:path==='/api/register'?'admin':loginRole};body={ok:true};if(path==='/api/register')status=201}}
+ else if(path==='/api/logout'){me=null;body={ok:true}}
  else if(path==='/api/settings')body={company:'MEGA SERVICES',headline:'Accueil',description:'Test',contact:'Diabo'};
  else if(path==='/api/catalog')body=[{id:'banque'},{id:'boutique'}];
  else if(path==='/api/self-service/catalog')body={products:[],plans:[],requests:[],payments:[]};
@@ -81,6 +82,13 @@ async function boot(url,role=null,loginRole="admin"){
    assert.equal(d.get('#erpDrawerPanel').hidden,true);
    d.get('#erpDrawerToggle').onclick();assert.equal(d.get('#erpDrawerPanel').hidden,false);
    d.get('#erpDrawerToggle').onclick();assert.equal(d.get('#erpDrawerPanel').hidden,true);
+   assert.match(d.html(),/href="\/espace\/mes-logiciels" data-route>Quitter le logiciel/);
+   assert.doesNotMatch(d.html(),/data-action="logout"/);
+   await vm.runInContext('navigate("/espace/mes-logiciels")',d.sandbox);
+   assert.equal(d.route.pathname,'/espace/mes-logiciels');assert.equal(vm.runInContext('user.role',d.sandbox),'admin');
+   assert.ok(!d.calls.some(x=>x[0]==='/api/logout'));
+   assert.match(d.html(),/data-action="logout">Déconnexion ERP/);
+   await vm.runInContext('navigate("/apps/banque/tableau-de-bord")',d.sandbox);assert.equal(d.route.pathname,'/apps/banque/tableau-de-bord');
  }
  for(const role of ['agent','viewer','superadmin']){
   d=await boot('/apps/banque/tableau-de-bord',role);
@@ -91,6 +99,15 @@ async function boot(url,role=null,loginRole="admin"){
  d=await boot('/apps/banque/tableau-de-bord','admin');d.get('#erpDrawerToggle').onclick();let prevented=false;
  await d.get('#erpDrawerPanel').onclick({button:0,target:{closest:()=>({getAttribute:()=>'/espace/abonnements'})},preventDefault(){prevented=true}});
  assert.ok(prevented);assert.equal(d.route.pathname,'/espace/abonnements');assert.equal(d.get('#erpDrawerHost').hidden,true);
+ for(const role of ['agent','viewer','superadmin']){
+  d=await boot('/apps/banque/tableau-de-bord',role);
+  const target=role==='superadmin'?'/superadmin/espaces-logiciels':'/espace/mes-logiciels';
+  assert.ok(d.html().includes('href="'+target+'" data-route>Quitter le logiciel'));
+  await vm.runInContext('dispatchAction("logout")',d.sandbox);assert.equal(d.route.pathname,target);
+  assert.equal(vm.runInContext('user.role',d.sandbox),role);assert.ok(!d.calls.some(x=>x[0]==='/api/logout'));
+ }
+ d=await boot('/espace/mes-logiciels','admin');await vm.runInContext('dispatchAction("logout")',d.sandbox);assert.equal(vm.runInContext('user',d.sandbox),null);assert.equal(d.route.pathname,'/');assert.ok(d.calls.some(x=>x[0]==='/api/logout'&&x[1]==='POST'));
+ console.log('OK V1.7.8 : sortie de chacun des logiciels, session ERP conservée, réouverture et déconnexion générale séparée.');
  d=await boot('/');assert.equal(d.get('#erpDrawerHost').hidden,true);
  console.log('OK V1.7.7 : volet commun aux 16 logiciels, administrateur/agent/lecture seule/Super Admin, fermeture et navigation sans accès public.');
 console.log('OK V1.7.5 : popup professionnel, inscription, erreurs, fermeture, quatre rôles orientés automatiquement et aucune sélection de rôle.');

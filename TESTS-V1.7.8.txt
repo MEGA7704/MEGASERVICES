@@ -1,0 +1,34 @@
+OK: 16 logiciels, 148 rubriques, routes publiques, espace client, superadmin, actions, pagination et protection des retours.
+OK: 16 logiciels, initialisation, rôles, cloisonnement, abonnements, banque, immutabilité, fichiers R2 et catalogue KV.
+OK V1.1: inscription publique, création isolée, catalogue, essai unique, paiement validé, renouvellement, résiliation et profil.
+OK V1.2: fiches par identifiant, accès cloisonnés et réécriture des routes HTML.
+OK V1.5: déclaration, contrôle, refus, nouvelle déclaration, confirmation unique, isolation, notifications par étape, trésorerie.
+OK V1.3: catalogue public, deux vendeurs, compte acheteur isolé, réservation des stocks, commande multi-boutiques atomique, idempotence, isolation vendeur et annulation.
+OK V1.3: verrouillage optimiste du stock en cas de modification concurrente.
+OK V1.4: favoris privés, historique, adresses enregistrées et par défaut, commande avec adresse, profil, changement de mot de passe et isolation acheteurs.
+OK V1.5: services publiés, aucune livraison/stock pour prestation seule, coordonnées après validation et encaissement espèces.
+MEGA BOUTIQUE L’accès à la gestion MEGA BOUTIQUE est réservé à l’administrateur de la boutique.
+MEGA BOUTIQUE L’accès à la gestion MEGA BOUTIQUE est réservé à l’administrateur de la boutique.
+OK V1.6: intégration complète, comptes MEGA, deux vendeurs, commandes séparées, règlement direct Wave, vente et stock liés, contrôle de double encaissement.
+DIABO API 2b724f00 /api/save Données Boutique : registre obligations invalide. Aucune donnée n’a été supprimée.
+OK V1.6.2 : ancienne sauvegarde incomplète récupérée ; obligations, trésorerie, stock, ventes payées et données comptables préservés ; registre malformé refusé.
+OK V1.6.2 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.
+OK V1.6.3: mélange sans doublon ni perte, pagination complète, catalogue vide.
+OK V1.7: récupération réelle administrateur/utilisateur, permissions et entreprises isolées, demandes génériques/dédupliquées, code haché, expiration/refus/révocation, usage unique, ancien mot de passe et sessions invalidés, audit.
+OK V1.7.1: inscription/connexion acheteur réelles, cookie acheteur distinct, identifiants professionnels refusés et portail professionnel protégé.
+MEGA BOUTIQUE Connexion acheteur requise
+MEGA BOUTIQUE Connexion acheteur requise
+DIABO API 6674dddf /api/client/session Données Boutique : registre client cart invalide. Aucune donnée n’a été supprimée.
+OK V1.7.3 : session acheteur, accès professionnel refusé, données conservées, registre absent initialisé, registre invalide signalé sans écrasement.
+OK V1.7.8 : sortie boutique historique non destructive ; session ERP conservée ; déconnexion acheteur indépendante ; déconnexion ERP réelle.
+OK V1.7.8 : sortie de chacun des logiciels, session ERP conservée, réouverture et déconnexion générale séparée.
+OK V1.7.7 : volet commun aux 16 logiciels, administrateur/agent/lecture seule/Super Admin, fermeture et navigation sans accès public.
+OK V1.7.5 : popup professionnel, inscription, erreurs, fermeture, quatre rôles orientés automatiquement et aucune sélection de rôle.
+OK V1.7 interface simulée : connexion, affichage/masquage, retour logiciel, demande, code, listes administrateur/Super Admin et agent interdit.
+OK V1.7.6: volet ERP, fermeture par clic/Echap/navigation, liens et menu principal allégé ; merchant JS startup and 15 sections using actual HTML ID contract, old and populated data (DOM simulation).
+(node:43) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+OK V1.7.4 : accès direct à l’accueil MEGA SERVICES, session client combinée, erreur serveur affichée, menu acheteur immédiat, huit boutons, popup connexion/inscription, retour à la fiche, accès professionnel distinct, vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).
+OK V1.7.2 : 8 actions, anciens et nouveaux parcours, sélection active, compteur, ni nom ni Logiciels ni Connexion ; CSS grille responsive.
+
+Tests locaux SQLite et DOM simulé. Navigateur réel et déploiement distant non testés.
