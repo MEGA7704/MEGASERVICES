@@ -1,0 +1,25 @@
+/* V10.13 — catalogue uniquement */
+main:has(#items){padding:clamp(12px,2vw,36px);width:100%;max-width:none}
+.catalog-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;scroll-margin-top:110px}
+.catalog-heading h1{font-size:clamp(20px,2.2vw,32px);margin:4px 0;font-weight:800}
+
+main:has(#items) .catalog-tools{width:100%}
+#items{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;justify-content:stretch;align-items:stretch}
+#items .offer{max-width:none;min-width:0;width:100%;height:100%;display:flex;flex-direction:column}
+#items .offer-image{aspect-ratio:4/3;max-height:none;flex:none;background:#fff;border-bottom:1px solid #e8eef5}
+#items .offer-body{min-width:0;flex:1;display:flex;flex-direction:column}
+#items .offer-body h3{min-height:2.6em;line-height:1.3;margin:0;overflow-wrap:anywhere}
+#items .offer-description{height:30px;min-height:30px;overflow-wrap:anywhere}
+#items .offer-price-row{min-height:48px;align-items:baseline}
+#items .offer-price-row .price{font-size:clamp(14px,1.2vw,19px);white-space:normal;overflow-wrap:anywhere}
+#items .offer-buy{margin-top:auto}
+#items .offer-buy button{min-width:0;overflow-wrap:anywhere}
+#items .offer-links{margin-top:2px}
+#items .offer-links a{min-width:0}
+main:has(#items) .pagination{gap:8px;flex-wrap:wrap;margin:24px 0 8px}
+#pageNumbers{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
+#pageNumbers button{min-width:36px;padding:9px;background:#fff;color:#081b3a;border:1px solid #dce3ed}
+#pageNumbers button[aria-current=page]{background:#1557d6;color:#fff;border-color:#1557d6}
+@media(max-width:1450px){#items{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1000px){#items{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){#items{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-heading{align-items:start}.catalog-heading h1{font-size:20px}#items .offer-body{padding:9px}#items .offer-buy{grid-template-columns:minmax(0,1fr)}#items .offer-links{gap:4px;flex-wrap:wrap}#items .offer-price-row{min-height:44px}}

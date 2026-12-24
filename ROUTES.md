@@ -348,3 +348,12 @@ Déconnexion est une commande POST sécurisée, pas un lien qui déconnecte auto
 - `/commerce/commande/:id` : détail acheteur, règlement, justificatif
 
 API privées : `GET/POST /api/market/seller/payment-settings`, `GET /api/market/seller/treasury`, `PATCH /api/market/seller/payment`, `POST /api/market/seller/notify`, `POST /api/market/payment`. Les routes vendeur contrôlent la boutique authentifiée.
+
+## V1.6 : logiciel intégré
+- /boutique-pro : catalogue commercial commun, produits et services aléatoires.
+- /gestion/dashboard : tableau de bord de la boutique, session MEGA et abonnement.
+- /gestion/clients, /gestion/produits, /gestion/etiquettes, /gestion/commandes, /gestion/ventes, /gestion/creances, /gestion/stocks, /gestion/tresorerie, /gestion/obligations, /gestion/cloture, /gestion/audit, /gestion/depenses, /gestion/rapports, /gestion/parametres.
+- /client/panier, /client/commandes, /client/favoris, /client/historique, /client/livraison, /client/parametres : compte acheteur MEGA.
+- /produit/:id, /service/:id, /boutique/:id : fiches publiques.
+- /api/boutique-pro/ : API intégrée, rôle et abonnement MEGA contrôlés côté serveur. Aucun endpoint Super Admin de gestion des commandes.
+- /apps/boutique/commandes-web?ancien=1 : anciennes commandes V1.5 ; /commerce/commandes : historique acheteur V1.5.

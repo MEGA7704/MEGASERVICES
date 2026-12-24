@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.5 — MEGA BOUTIQUE PRO
+# MEGA SERVICES ERP — V1.6 — MEGA BOUTIQUE INTÉGRALE
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,34 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Mise à jour V1.5 vers V1.6 — reprise intégrale du logiciel fourni
+
+Cette version intègre les écrans et le moteur commercial de DIABOBOUTIQUE-main.zip (V10.14.0), avec la marque MEGA BOUTIQUE. Ce n'est plus l'ancien générateur de formulaires génériques. Le code de gestion, caisse, facturation, produits/services, clients, créances, mouvements de stock, trésorerie, dépenses, obligations, clôture, rapports, audit, étiquettes QR, sauvegarde et paramètres du logiciel fourni est repris. Les sites ne sont pas reliés à un domaine externe. Le moteur est assemblé dans public/_worker.js pour Cloudflare Pages et utilise DB et R2 de MEGA SERVICES.
+
+### Installation
+1. Faire une sauvegarde D1.
+2. Si 0001 à 0006 sont déjà appliquées, exécuter **migrations/0007_boutique_integrale.sql uniquement**. Sinon exécuter les migrations manquantes jusqu'à 0007, en ordre numérique. La nouvelle migration ne supprime aucune table. Si la console indique « Cette requête n'a renvoyé aucune donnée » sans erreur, contrôler les tables avec :
+```sql
+SELECT name FROM sqlite_master WHERE type='table' AND name IN ('gg_shops','gg_data','gg_public','gg_orders','gg_client_state','gg_delivery_config','mega_boutique_notifications') ORDER BY name;
+```
+3. Déployer l'intégralité du dossier public (pas seulement index.html). Conserver DB = finalmega_d1, KV = finalmega_kv, R2 = finalmega-r2. Aucun secret ni mot de passe supplémentaire.
+4. Connexion via MEGA SERVICES, abonnement MEGA BOUTIQUE actif, puis Mes logiciels > MEGA BOUTIQUE. La gestion s'ouvre sur /gestion/dashboard.
+5. Configurer Paramètres > Paiement · Livraison · Expéditions (ville, quartiers, autres villes, transporteurs, lien Wave marchand, WhatsApp). Les plans ne sont plus gérés dans le module commercial : le bouton Mon abonnement renvoie au portail MEGA.
+6. Enregistrer et publier produits/prestations. Le catalogue commun est /boutique-pro (le lien Espace commercial du portail y conduit). Les comptes clients MEGA existants sont utilisés.
+7. L'acheteur remplit son panier, confirme le devis de réception par boutique. Chaque boutique reçoit sa propre commande, valide, attend la déclaration, vérifie et confirme réellement les fonds. À l'encaissement, la vente est créée dans sa caisse avec facture et mouvement de stock. Les frais de réception de la boutique sont inclus dans la facture et neutralisés par un coût direct équivalent. Le commerçant suit préparation, retrait/expédition/livraison ou prestation terminée, imprime le bordereau et marque les notifications manuelles envoyées. Le Super Admin ne peut ni consulter ces commandes ni encaisser ni modifier les ventes du nouveau module. Il conserve les comptes, abonnements, formules et la modération des vitrines.
+8. Les tarifs de livraison locaux et hors ville proviennent de la logique de DIABO BOUTIQUE directe, pas de la tarification centralisée de V10.14. Aucune collecte ni reversement central.
+
+### Données historiques
+Au premier accès d'un administrateur boutique, les produits, services et clients existants de MEGA V1.5 sont copiés une fois dans le nouveau registre, avec leur stock actuel. Les anciens enregistrements ne sont pas effacés. Les anciennes ventes/dépenses, commandes, justificatifs et photos ne sont pas automatiquement fusionnés dans la nouvelle comptabilité. Le lien « Anciennes commandes (V1.5) » ouvre l'ancien espace ; les commandes acheteur historiques restent sur /commerce/commandes. Les nouvelles commandes sur l'ancien catalogue sont bloquées pour une boutique déjà migrée afin d'éviter une double gestion du stock. Avant bascule, clôturer les commandes V1.5 en cours ; si une annulation historique intervient après import, rapprocher manuellement le stock. Les photos anciennes et coordonnées Wave (qui n'étaient pas des liens marchands) doivent être réimportées/reconfigurées. Contrôler le stock et les soldes d'ouverture avant mise en exploitation. Les données JSON de la boutique sont isolées et protégées par version ; seul le compte administrateur professionnel de l'entreprise peut accéder au nouveau module.
+
+### Vérification
+`node tests/routes.cjs` et `node tests/smoke.mjs` : réussis localement sur SQLite, sessions, deux boutiques, commande multi-vendeurs, validation, déclaration et confirmation de paiement, facture et mouvement de stock, protection contre paiement double, livraison, notifications par étape, modération, interdiction de gestion centrale. Le moteur reprend les fonctions et formulaires du ZIP fourni ; le contrôle visuel Chromium n'a pas pu être exécuté (binaire absent de l'environnement), et aucun déploiement distant n'a été effectué. Toutes les pages et tous les boutons ne peuvent donc pas être déclarés vérifiés en situation réelle. Le paiement Wave est déclaré puis validé manuellement ; les notifications sont manuelles, aucune API de transfert d'argent ou envoi automatique n'est intégrée. Aucun entrepôt, reversement ou journal financier central n'est activé.
+
+### Reconstruction du Worker
+```sh
+cat public/catalog.js market-core.js boutique-engine.js boutique-bridge.js worker-core.js > public/_worker.js
+```
 
 ## Mise à jour V1.4 vers V1.5 — MEGA BOUTIQUE PRO
 

@@ -8,6 +8,7 @@ db.exec(readFileSync(new URL('../migrations/0003_self_service.sql',import.meta.u
 db.exec(readFileSync(new URL('../migrations/0004_marketplace.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('../migrations/0005_buyer_account.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('../migrations/0006_boutique_pro.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('../migrations/0007_boutique_integrale.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:db.prepare(sql).run(...args)})}}}},async batch(items){db.exec('BEGIN');try{const res=[];for(const item of items)res.push(await item.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
 const m=new Map(),kv={get:async(k,o)=>o?.type==='json'?JSON.parse(m.get(k)||'null'):m.get(k)||null,put:async(k,v)=>m.set(k,v),delete:async k=>m.delete(k)};
 const store=new Map(), R2={put:async(k,v)=>store.set(k,await new Response(v).arrayBuffer()),get:async k=>store.has(k)?{body:store.get(k)}:null,delete:async k=>store.delete(k)};
@@ -198,3 +199,74 @@ cookie=acookie;await req('market/seller/payment?tenant='+t,'PATCH',{id:serviceOr
 assert.equal((await req('market/seller/treasury?tenant='+t)).summary.n,2);
 assert.equal(JSON.parse(db.prepare('SELECT data FROM records WHERE id=?').get(svc).data).Stock,undefined);
 console.log('OK V1.5: services publiés, aucune livraison/stock pour prestation seule, coordonnées après validation et encaissement espèces.');
+
+// V1.6 – intégration du logiciel complet fourni, identité MEGA et vente directe.
+let proCsrf="",proSeller=false;
+async function pro(path,method="GET",data,expected=200){
+ const headers={Cookie:cookie,Origin:"https://finalmega.test","X-CSRF":proCsrf,...(proSeller?{"X-Mega-Boutique-Context":"seller"}:{})};
+ if(data!==undefined)headers["Content-Type"]="application/json";
+ const r=await worker.fetch(new Request("https://finalmega.test/api/boutique-pro/"+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)}),env);
+ const raw=await r.text();assert.equal(r.status,expected,path+" "+raw);return JSON.parse(raw);
+}
+cookie=acookie;proSeller=true;
+const am=await pro("me");assert.equal(am.role,"ADMIN");assert.equal(am.shop.id,t);proCsrf=am.csrf;
+const ad=await pro("load");assert.ok(ad.data.products.some(p=>p.id===prodA));assert.ok(ad.data.products.some(p=>p.id===svc));
+ad.data.products.push({id:"new-stock",name:"Article A",code:"AA",type:"Produit",category:"Test",price:400,cost:100,stock:8,published:true,publicDescription:"Article test",publicImage:""});
+await pro("save","POST",{version:ad.version,data:ad.data});
+await pro("shop/delivery","POST",{city:"Diabo",districts:["Saya"],cities:["Bouaké"],methods:[{name:"Transport",fee:1000}],wave:"https://pay.wave.com/m/abc/c/ci/?amount=",usdt:"",whatsapp:"+2250700000000"});
+cookie=bSeller;const bm=await pro("me");assert.equal(bm.shop.id,t2);proCsrf=bm.csrf;const bd=await pro("load");
+bd.data.products.push({id:"new-stock-b",name:"Article B",code:"BB",type:"Produit",category:"Test",price:600,cost:200,stock:5,published:true,publicDescription:"Article test B",publicImage:""});
+await pro("save","POST",{version:bd.version,data:bd.data});
+cookie=root;await pro("shop/orders","GET",undefined,401);await pro("admin/central","GET",undefined,404);
+cookie=buyer2;proSeller=false;const cm=await pro("me");assert.equal(cm.role,"CLIENT");proCsrf=cm.csrf;
+let cs=await pro("client/state");const ag=t+"-new-stock",bg=t2+"-new-stock-b";
+const catPro=await pro("catalog");assert.ok(catPro.some(x=>x.id===ag));assert.ok(catPro.some(x=>x.id===bg));
+await pro("client/update","POST",{version:cs.version,kind:"cart",id:ag,qty:2});cs=await pro("client/state");
+await pro("client/update","POST",{version:cs.version,kind:"cart",id:bg,qty:1});cs=await pro("client/state");
+const ordReq={version:cs.version,prices:{[ag]:400,[bg]:600},recipient:{name:"Acheteur",phone:"0100000000"},choices:{[t]:{mode:"pickup"},[t2]:{mode:"pickup"}}};
+const quotes=await pro("client/quote","POST",ordReq);assert.equal(quotes.length,2);
+await pro("client/checkout","POST",{...ordReq,totals:Object.fromEntries(quotes.map(q=>[q.shop,q.total]))},201);
+const os=await pro("client/orders");assert.equal(os.length,2);assert.ok(os.every(x=>!x.central));const ao=os.find(x=>x.total===800),bo=os.find(x=>x.total===600);assert.ok(ao&&bo);
+cookie=acookie;proSeller=true;proCsrf=am.csrf;
+const aos=await pro("shop/orders");assert.equal(aos.length,1);assert.equal(aos[0].id,ao.id);
+await pro("shop/orders/status","POST",{id:bo.id,status:"accepted"},404);
+await pro("shop/orders/status","POST",{id:ao.id,status:"accepted"});
+cookie=buyer2;proSeller=false;proCsrf=cm.csrf;
+const approved=(await pro("client/orders")).find(o=>o.id===ao.id);assert.equal(approved.delivery.payment.wave,"https://pay.wave.com/m/abc/c/ci/?amount=");
+await pro("client/orders/declare","POST",{id:ao.id,method:"Wave",reference:"REF-PAID-A",amount:800});
+const declared=(await pro("client/orders")).find(o=>o.id===ao.id);
+cookie=acookie;proSeller=true;proCsrf=am.csrf;
+await pro("shop/orders/pay","POST",{id:ao.id,method:"Wave",reference:"REF-PAID-A",amount:800,declarationId:declared.declaration.id});
+const paidPro=await pro("load");assert.equal(paidPro.data.products.find(p=>p.id==="new-stock").stock,6);assert.ok(paidPro.data.sales.some(s=>s.id===ao.id&&s.total===800&&s.onlineOrder));
+await pro("shop/orders/pay","POST",{id:ao.id,method:"Wave",reference:"REF-PAID-A",amount:800,declarationId:declared.declaration.id},409);
+await pro("shop/orders/notice","POST",{id:ao.id,stage:"paid:preparing",channel:"sms"});
+await pro("shop/orders/notice","POST",{id:ao.id,stage:"paid:preparing",channel:"sms"},409);
+await pro("shop/orders/fulfil","POST",{id:ao.id,stage:"delivered"},409);
+await pro("shop/orders/fulfil","POST",{id:ao.id,stage:"ready"});
+await pro("shop/orders/notice","POST",{id:ao.id,stage:"paid:ready",channel:"sms"});
+await pro("shop/orders/fulfil","POST",{id:ao.id,stage:"delivered"});
+assert.equal((await pro("shop/orders"))[0].fulfilment,"delivered");
+cookie=bSeller;proCsrf=bm.csrf;const other=await pro("load");assert.equal(other.data.products.find(p=>p.id==="new-stock-b").stock,5);assert.ok(!other.data.sales.some(s=>s.id===ao.id));
+cookie=root;await pro("load","GET",undefined,401);
+const mod=(await req("market/admin")).shops.find(s=>s.tenant_id===t);assert.ok(mod);
+await req("market/admin","PATCH",{tenant_id:t,blocked:true});assert.ok(!(await pro("catalog")).some(x=>x.shop===t));await req("market/admin","PATCH",{tenant_id:t,blocked:false});
+assert.ok((await pro("catalog")).some(x=>x.shop===t));
+console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, commandes séparées, règlement direct Wave, vente et stock liés, contrôle de double encaissement.");
+if(process.env.MEGA_BROWSER_TEST==="1"){
+ const {createServer}=await import("node:http");const {readFile}=await import("node:fs/promises");const {resolve,extname}=await import("node:path");const {fileURLToPath}=await import("node:url");
+ const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".json":"application/json"};
+ const rootDir=fileURLToPath(new URL("../public/",import.meta.url));env.ASSETS={fetch:async r=>{const path=new URL(r.url).pathname;const file=resolve(rootDir,"."+ (path==="/"?"/index.html":path));if(!file.startsWith(rootDir))return new Response("Forbidden",{status:403});try{return new Response(await readFile(file),{headers:{"Content-Type":mime[extname(file)]||"application/octet-stream"}})}catch{return new Response("Not found",{status:404})}}};
+ const server=createServer(async (r,res)=>{try{const body=[];for await(const chunk of r)body.push(chunk);const blob=Buffer.concat(body);const a=await worker.fetch(new Request("http://127.0.0.1:"+server.address().port+r.url,{method:r.method,headers:r.headers,body:blob.length?blob:undefined}),env);res.writeHead(a.status,Object.fromEntries(a.headers));res.end(Buffer.from(await a.arrayBuffer()))}catch(e){res.writeHead(500);res.end(String(e))}});
+ await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
+ const {createRequire}=await import("node:module");const require=createRequire(import.meta.url);const {chromium}=require("playwright");
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",headless:true,args:["--no-sandbox"]});const base="http://127.0.0.1:"+server.address().port;const context=await browser.newContext({viewport:{width:1400,height:900}});const page=await context.newPage();let errors=[];page.on("pageerror",e=>errors.push(e.message));await context.addCookies([{name:"mega_session",value:acookie.split("=")[1],url:base}]);
+  await page.goto(base+"/apps/boutique/tableau-de-bord");await page.waitForURL("**/gestion/dashboard");await page.locator("#dashboard.active").waitFor();await page.waitForTimeout(300);
+  await page.goto(base+"/gestion/produits");await page.locator("#products.active").waitFor();await page.locator("#productsTable").getByText("Article A",{exact:true}).waitFor();assert.equal(await page.locator("#productDialog").count(),1);
+  for(const route of ["clients","ventes","creances","stocks","tresorerie","obligations","cloture","depenses","rapports","etiquettes","parametres","commandes"]){await page.goto(base+"/gestion/"+route);await page.waitForTimeout(150);assert.equal(await page.locator(".page.active").count(),1,route);}
+  await page.goto(base+"/gestion/dashboard");await page.screenshot({path:"/tmp/mega-v16-dashboard.png",fullPage:true});assert.deepEqual(errors,[]);
+  await context.clearCookies();await context.addCookies([{name:"mega_buyer",value:buyer2.split("=")[1],url:base}]);await page.goto(base+"/boutique-pro");await page.getByText("Article A",{exact:true}).first().waitFor();await page.goto(base+"/client/commandes");await page.getByText("Mes commandes",{exact:true}).first().waitFor();await page.screenshot({path:"/tmp/mega-v16-client.png",fullPage:true});assert.deepEqual(errors,[]);
+  console.log("OK V1.6 navigateur Chromium : accès depuis ERP, tableau de bord, produits, 12 pages boutique, catalogue et commandes acheteur.");
+ }finally{if(browser)await browser.close();await new Promise(ok=>server.close(ok))}
+}

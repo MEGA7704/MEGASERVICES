@@ -104,7 +104,7 @@ function clearActionUrl(){
 }
 modal.addEventListener("close",()=>{if(!modal.open&&dialogRoute===location.pathname+location.search){dialogRoute="";if(location.pathname==="/initialisation"){history.replaceState(null,"","/connexion");login()}else clearActionUrl()}});
 function scheduleRoute(){const href=location.pathname+location.search;routeQueue=routeQueue.catch(()=>{}).then(()=>{if(href!==location.pathname+location.search)return;return applyRoute()}).catch(e=>toast(e.message));return routeQueue}
-function navigate(href,replace=false){const u=new URL(href,location.origin);if(u.origin!==location.origin)return;const next=u.pathname+u.search;if(next!==location.pathname+location.search)history[replace?"replaceState":"pushState"](null,"",next);return scheduleRoute()}
+function navigate(href,replace=false){const u=new URL(href,location.origin);if(u.origin!==location.origin)return;const next=u.pathname+u.search;if(/^\/(boutique-pro|gestion(?:\/|$)|client(?:\/|$)|produit\/|service\/|boutique\/)/.test(u.pathname)){location.assign(next);return}if(next!==location.pathname+location.search)history[replace?"replaceState":"pushState"](null,"",next);return scheduleRoute()}
 function showMissing(message="Cette page n’existe pas."){app.innerHTML='<header class="top">'+brand()+btn(user?"Mon espace":"Accueil",user?"space":"home")+'</header><section class="wrap"><div class="panel"><h1>Page indisponible</h1><p class="muted" style="margin:15px 0">'+esc(message)+'</p>'+btn("Retour",user?"space":"home","")+'</div></section>';document.title="Page indisponible · MEGA SERVICES ERP"}
 async function publicProduct(p){const rows=await api("catalog").catch(()=>[]);if(!rows.some(x=>x.id===p))return showMissing("Ce logiciel n’est pas disponible.");const c=C[p];app.innerHTML='<header class="top">'+brand()+'<div class="row">'+btn("Tous les logiciels","catalog")+(user?btn("Mon espace","space",""):btn("Connexion","login")+btn("Créer un compte","register",""))+'</div></header><section class="wrap"><div class="panel"><span class="glyph">'+esc(c.icon)+'</span><h1 style="margin:15px 0">'+esc(c.name)+'</h1><p class="muted" style="margin-bottom:15px">'+esc(c.desc)+'</p>'+(user?btn("Accéder au catalogue de mon espace","space",""):btn("Créer mon compte","register",""))+'</div><h2 style="margin:26px 0 16px">Rubriques de gestion</h2><div class="grid">'+Object.values(c.modules).map(v=>'<div class="panel"><h3>'+esc(v.split("|")[0])+'</h3></div>').join("")+'</div></section><footer class="footer">MEGA SERVICES SARL U</footer>'}
 async function applyRoute(){
@@ -112,7 +112,7 @@ async function applyRoute(){
  const r=R.parse(location.href,C);
  if(r.kind==="missing")return showMissing();
  if(r.kind==="home"||r.kind==="catalog"){document.title=(r.kind==="catalog"?"Nos logiciels":"Accueil")+" · MEGA SERVICES ERP";return landing(r.kind==="catalog")}
- if(r.kind==="market"){document.title="Espace commercial · MEGA SERVICES";return marketRender(r)}
+ if(r.kind==="market"&&r.marketView==="catalog"&&!new URL(location.href).searchParams.has("ancien")){location.replace("/boutique-pro");return}if(r.kind==="market"){document.title="Espace commercial · MEGA SERVICES";return marketRender(r)}
  if(r.kind==="product"){document.title=C[r.product].name+" · MEGA SERVICES ERP";return publicProduct(r.product)}
  if(r.kind==="login"||r.kind==="register"||r.kind==="setup"){
   if(user){history.replaceState(null,"",r.returnTo||R.workspacePath(user.role==="superadmin"?"overview":"marketplace","","",user.role));return applyRoute()}
@@ -127,11 +127,12 @@ async function applyRoute(){
  if(r.zone==="app"){
    const access=await api("subscriptions");const chosen=user.role==="superadmin"?(r.tenant||access.find(x=>x.product_id===r.product)?.tenant_id):user.tenant_id;
    if(!access.some(x=>x.product_id===r.product&&x.tenant_id===chosen)&&!(r.product==="boutique"&&r.view==="commandes_web"&&chosen&&["admin","agent","superadmin"].includes(user.role)))return showMissing("Ce logiciel n’est pas actif pour cette entreprise. Vérifiez votre abonnement.");
+   if(r.product==="boutique"&&!new URL(location.href).searchParams.has("ancien")){if(user.role!=="admin")return showMissing("L’espace de vente complet est réservé au compte administrateur de la boutique.");const routes={dashboard:"dashboard",produits:"produits",services:"produits",clients:"clients",ventes:"ventes",stocks:"stocks",commandes:"commandes",commandes_web:"commandes",vitrine:"produits",credits:"creances",depenses:"depenses",parametres_boutique:"parametres",tresorerie_web:"tresorerie"};location.replace("/gestion/"+(routes[r.view]||"dashboard"));return}
    tenant=chosen;
  }else tenant=user.tenant_id||"";
  const workspaceKey=R.workspacePath(r.view,r.product,tenant,user.role);if(workspaceKey!==lastWorkspace){query="";selected.clear()}lastWorkspace=workspaceKey;view=r.view;product=r.product;page=r.page;limit=r.limit;
  // Normalize shortcuts and persist tenant scope for superadmin.
- const canonical=R.withQuery(baseUrl(),{action:r.action,id:r.id});if(canonical!==location.pathname+location.search)history.replaceState(null,"",canonical);
+ const canonical=R.withQuery(baseUrl(),{action:r.action,id:r.id,ancien:new URL(location.href).searchParams.has("ancien")?"1":null});if(canonical!==location.pathname+location.search)history.replaceState(null,"",canonical);
  const title=product?(view==="dashboard"?"Tableau de bord":C[product].modules[view].split("|")[0])+" · "+C[product].name:(adm.find(x=>x[0]===view)?.[1]||({"workspace":"Mes logiciels","marketplace":"Catalogue","my-subscriptions":"Mes abonnements","my-payments":"Mes paiements","profile":"Mon profil"}[view]||view))+" · MEGA SERVICES ERP";
  document.title=title;
  const ok=await renderView();if(ok&&r.action)try{await openRouteAction(r)}catch(e){clearActionUrl();toast(e.message)}
