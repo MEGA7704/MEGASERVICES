@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.0 (socle fonctionnel)
+# MEGA SERVICES ERP — V1.1 — Inscription et abonnements en libre-service
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -11,6 +11,22 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
 
+## Mise à jour V1.0 vers V1.1
+
+Pour conserver votre installation déjà opérationnelle : sauvegarder la D1 existante, exécuter UNIQUEMENT le contenu de migrations/0003_self_service.sql dans la console D1 (si 0001 et 0002 ont déjà été exécutées), puis redéployer le dossier public de cette version. Ne pas réinitialiser le Super Administrateur et ne pas supprimer les anciennes tables. Les bindings et identifiants restent inchangés. Si vous utilisez le suivi des migrations Wrangler depuis le début, utilisez la commande migrations apply uniquement pour les migrations en attente.
+
+## Nouveautés V1.1
+
+- Inscription publique gratuite : nom, contact, e-mail, mot de passe et organisation facultative. Création atomique de l'espace, du compte administrateur local et de la session.
+- Catalogue client : accès aux 16 modules activés par le Super Administrateur ; choix individuel de logiciel ; accès effectif si abonnement actif.
+- Essai FREE sur demande, par logiciel et par espace, une seule fois. La durée est issue de la formule FREE (7 jours par défaut), si cette formule reste active et gratuite. Aucun renouvellement automatique ou prélèvement.
+- Demande de souscription/renouvellement payant : prix et durée relevés au moment de la demande, mode et référence de paiement, suivi, annulation de la demande en attente.
+- Super Admin > Demandes d’abonnement : contrôle manuel du règlement, validation ou rejet, commentaire, enregistrement du paiement et activation atomique de l'abonnement. Une validation ne peut pas être exécutée deux fois.
+- Clients : historique des abonnements, règlements, échéances, résiliation immédiate sans effacement des données ou remboursement automatique, gestion du profil.
+- Un renouvellement validé de même formule prolonge l'échéance active ; un changement de formule commence au moment de la validation. Une souscription sans échéance active ne peut pas être renouvelée automatiquement.
+- IMPORTANT : configurer les tarifs positifs des formules STANDARD, BUSINESS, ULTIMATE dans Super Admin > Formules et tarifs. Les prix des installations précédentes sont conservés, les plans payants à 0 F ne sont pas commercialisés en libre-service. Configurer également le contact du portail et communiquer les instructions de paiement officielles aux clients. Aucun numéro de paiement n'est inventé.
+- Paiements manuels : l'application ne débite pas les comptes Mobile Money. Une référence de règlement est requise pour valider une demande. Aucun envoi d'e-mail de vérification ni CAPTCHA n'est intégré. La protection de fréquence KV est indicative ; ajouter un contrôle anti-abus renforcé avant ouverture publique à grande échelle.
+
 ## Installation par Wrangler
 1. Extraire cette archive et ouvrir un terminal dans le répertoire contenant wrangler.toml.
 2. Installer Node.js compatible avec Wrangler et se connecter à Cloudflare :
@@ -21,7 +37,7 @@ Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui d
 
     npx wrangler pages project create finalmega
 
-4. Appliquer les deux migrations à la base existante (sauvegarder d'abord si elle contient des données) :
+4. Appliquer les trois migrations à la base existante (sauvegarder d'abord si elle contient des données) :
 
     npx wrangler d1 migrations apply finalmega_d1 --remote
 
@@ -35,7 +51,7 @@ Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui d
 
 Vérifier les bindings DB, KV et R2 dans les paramètres de production et de prévisualisation. Le nom du projet proposé est finalmega ; le domaine sera celui attribué par Cloudflare. En cas de déploiement Git, répertoire de sortie public, aucune compilation nécessaire. Les migrations doivent être appliquées séparément. Le dossier public contient _worker.js : ne le supprimer ni ne le déplacer.
 
-Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql et 0002_admin.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
+Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql, 0002_admin.sql puis 0003_self_service.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
 
 ## Premier super administrateur
 - Ouvrir l'application.
@@ -44,7 +60,7 @@ Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le c
 - L’initialisation est verrouillée dès la création du premier super administrateur.
 - Se connecter avec l'adresse e-mail et le mot de passe créés. Retirer le secret d'initialisation après succès si souhaité.
 - Créer une entreprise, configurer les tarifs, attribuer les abonnements, puis créer les administrateurs et agents.
-- L'inscription est volontairement administrée dans cette version.
+- Les clients peuvent aussi s'inscrire eux-mêmes depuis le portail public et gérer leurs demandes d'abonnement.
 - Le changement de mot de passe invalide les sessions précédentes. La récupération par e-mail n'est pas intégrée : un administrateur autorisé peut réinitialiser un utilisateur d'entreprise.
 - Les données d'une entreprise sont isolées côté API. Les administrateurs locaux doivent être des personnes habilitées. Le superadmin global n'accède pas aux consultations médicales et analyses.
 
@@ -61,7 +77,7 @@ Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le c
 ## Limites et évolutions nécessaires
 Ce ZIP est une V1 de démarrage opérationnelle, pas une suite ERP sectorielle intégralement certifiée. Les écrans des 15 autres logiciels construisent des registres et des formulaires, mais les automatismes métier complexes (stock synchronisé, caisse multiproduit, paie, comptabilité en partie double, échéanciers AVEC, calcul de partage automatisé, notes/bulletins, réservation anti-conflit, facturation fiscale, workflows médicaux et logistiques) restent à développer et valider. Les montants et statuts des dossiers génériques sont saisis manuellement. Les virements intercomptes atomiques et contre-passations avec frais ne sont pas implémentés.
 
-Les plans et tarifs sont configurables, mais durée/max utilisateurs sont indicatifs ; l'accès dépend du statut et de l'expiration explicite de l'abonnement. Paiements enregistrés manuellement, sans API Mobile Money. Pas de 2FA, d'envoi d'e-mails, de PWA hors ligne, d'éditeur de modèles, ni d'export Excel natif à ce stade. L'impression papier ou PDF utilise le navigateur. CSV des lignes affichées. Le journal d'audit ne constitue pas un dispositif réglementaire complet.
+Les plans et tarifs sont configurables ; la durée du plan est appliquée lors de la validation d'une nouvelle demande. La limite max utilisateurs reste indicative ; l'accès dépend du statut et de l'expiration explicite de l'abonnement. Paiements enregistrés manuellement, sans API Mobile Money. Pas de 2FA, d'envoi d'e-mails, de PWA hors ligne, d'éditeur de modèles, ni d'export Excel natif à ce stade. L'impression papier ou PDF utilise le navigateur. CSV des lignes affichées. Le journal d'audit ne constitue pas un dispositif réglementaire complet.
 
 Ne pas utiliser les modules bancaires, médicaux, comptables ou fiscaux pour traiter de vraies données sensibles sans revue de sécurité, conformité, sauvegardes, tests de charge et validation professionnelle. Ne pas utiliser le module médical pour automatiser les diagnostics/prescriptions. Aucune conformité réglementaire n'est certifiée. Ajouter une authentification renforcée, des rôles professionnels distincts et des validations métier avant exploitation.
 
@@ -71,7 +87,7 @@ Ne pas utiliser les modules bancaires, médicaux, comptables ou fiscaux pour tra
     node --check public/_worker.js
     node tests/smoke.mjs
 
-Le test utilise SQLite locale et adaptateurs KV/R2 en mémoire (Node récent, module node:sqlite). Il vérifie l'initialisation du superadmin, les permissions, le cloisonnement, les abonnements, les opérations bancaires, le blocage du découvert, l'immutabilité, le dépôt privé de documents et l'accès aux pièces jointes.
+Le test utilise SQLite locale et adaptateurs KV/R2 en mémoire (Node récent, module node:sqlite). Il vérifie aussi l'inscription, l'essai unique, la validation du paiement, le renouvellement, la résiliation et l'isolement du profil. Il vérifie l'initialisation du superadmin, les permissions, le cloisonnement, les abonnements, les opérations bancaires, le blocage du découvert, l'immutabilité, le dépôt privé de documents et l'accès aux pièces jointes.
 
 Le déploiement distant et les ressources Cloudflare n'ont pas été vérifiés depuis un compte réel.
 
