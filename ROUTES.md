@@ -322,3 +322,29 @@ Pour le super administrateur, ajouter entreprise=IDENTIFIANT_ENTREPRISE dans les
 | Paramètres vitrine vendeur | /apps/boutique/vitrine |
 | Commandes reçues | /apps/boutique/commandes-web |
 | Super administration | /superadmin/espace-commercial |
+
+## Menu client acheteur V1.4
+
+| Rubrique | Adresse |
+|---|---|
+| Accueil | /commerce |
+| Mon panier | /commerce/panier |
+| Mes commandes | /commerce/commandes |
+| Mes favoris | /commerce/favoris |
+| Mon historique d’achats | /commerce/historique |
+| Mes coordonnées de livraison | /commerce/coordonnees-livraison |
+| Ajouter une adresse | /commerce/coordonnees-livraison?action=ajouter |
+| Modifier une adresse | /commerce/coordonnees-livraison?action=modifier&id=IDENTIFIANT |
+| Paramètres | /commerce/parametres |
+
+Déconnexion est une commande POST sécurisée, pas un lien qui déconnecte automatiquement lors d’un chargement.
+
+
+## MEGA BOUTIQUE PRO — V1.5
+
+- `/apps/boutique/parametres_boutique` : coordonnées de règlement et contact direct
+- `/apps/boutique/tresorerie_web` : journal mensuel des encaissements en ligne
+- `/apps/boutique/commandes_web` : commandes, confirmation de règlement et notifications
+- `/commerce/commande/:id` : détail acheteur, règlement, justificatif
+
+API privées : `GET/POST /api/market/seller/payment-settings`, `GET /api/market/seller/treasury`, `PATCH /api/market/seller/payment`, `POST /api/market/seller/notify`, `POST /api/market/payment`. Les routes vendeur contrôlent la boutique authentifiée.

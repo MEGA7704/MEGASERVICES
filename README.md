@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.3 — Espace commercial multi-boutiques
+# MEGA SERVICES ERP — V1.5 — MEGA BOUTIQUE PRO
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,41 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Mise à jour V1.4 vers V1.5 — MEGA BOUTIQUE PRO
+
+Inspirée des fonctionnalités du projet utilisateur DIABO BOUTIQUE V9.9.1, sans dépendance ni redirection vers l'ancien logiciel. Les 16 logiciels, leurs comptes et les abonnements sont conservés.
+
+1. Sauvegarder D1. Si 0001 à 0005 sont déjà appliquées, appliquer uniquement `migrations/0006_boutique_pro.sql` avant le déploiement. Sur une base neuve, appliquer 0001 à 0006 dans l'ordre. Via Wrangler : `npx wrangler d1 migrations apply finalmega_d1 --remote` (si les migrations précédentes ont été suivies par Wrangler). Si elles ont été lancées manuellement, utiliser la console D1 uniquement pour la migration manquante. Une requête DDL peut retourner « aucune donnée » : c'est normal si aucune erreur n'apparaît.
+2. Déployer le dossier public complet et conserver les bindings DB, KV, R2. Aucun changement de secret requis.
+3. Dans MEGA BOUTIQUE > Paramètres, renseigner le titulaire et numéro Wave, autoriser les espèces, renseigner le WhatsApp international si souhaité. Chaque nouvelle commande conserve les coordonnées applicables au moment de son enregistrement. Par défaut les espèces sont disponibles ; aucun numéro Wave inventé.
+4. Dans Vitrine, publier les produits et prestations. Les prestations au tarif entier positif sont vendues sans stock ; une commande uniquement de services n'exige pas de livraison.
+5. Dans Commandes > Commandes en ligne, accepter la commande, puis attendre la déclaration du règlement de l'acheteur. Vérifier effectivement le montant reçu avant de confirmer ; un refus permet une nouvelle déclaration. Une référence confirmée ne peut pas être réutilisée dans la même boutique. Les commandes antérieures à cette migration conservent leur ancien parcours.
+6. Une fois le règlement confirmé, la boutique peut préparer et terminer la commande. Les notifications WhatsApp et SMS sont ouvertes manuellement, puis marquées envoyées explicitement ; elles se réactivent au changement d'étape. Un règlement confirmé bloque l'annulation simple : un remboursement doit être traité hors plateforme avant un éventuel développement dédié.
+7. Finances > Trésorerie en ligne : journal des encaissements confirmés, filtre mensuel, impression ; justificatif de règlement imprimable depuis la commande. Ce journal est séparé des écritures génériques de caisse, pour éviter tout double enregistrement.
+8. Le Super Admin conserve les entreprises, utilisateurs, formules, abonnements et modération des vitrines ; les routes opérationnelles de commande, paiement, trésorerie et notification sont réservées aux comptes de la boutique. Les pages générales de gestion ERP ne sont pas révoquées.
+
+**Périmètre :** aucun prélèvement ni confirmation Wave automatisée, aucun envoi SMS automatique, aucune commission ou taxe par produit. Les frais éventuels de livraison sont convenus séparément entre acheteur et boutique et ne sont pas inclus dans les recettes de la commande ; les barèmes détaillés par quartier et transporteur de DIABO BOUTIQUE, le rapprochement complet avec la caisse comptoir et les remboursements automatisés ne sont pas repris à ce stade. La migration et les API sont testées localement, pas sur une instance Cloudflare réelle. Le navigateur réel n'a pas été vérifié.
+
+Pour vérifier le schéma après migration :
+```sql
+SELECT name FROM sqlite_master WHERE name IN ('market_shop_payment','market_order_terms','market_order_payments','market_order_notifications') ORDER BY name;
+```
+
+## Mise à jour V1.3 vers V1.4
+
+Si les migrations précédentes sont installées, sauvegarder D1 puis exécuter uniquement migrations/0005_buyer_account.sql. Cette migration ajoute market_favorites et market_addresses avec leurs index. Elle ne supprime aucune donnée. Redéployer le dossier public complet, conserver les liaisons Cloudflare et tous les comptes existants.
+
+Le menu acheteur affiche après connexion : Accueil, Mon panier (nombre d’articles), Mes commandes, Mes favoris, Mon historique d’achats, Mes coordonnées de livraison, Paramètres, Déconnexion. Les pages disposent de routes directes, d’un état actif et d’une navigation responsive. Le visiteur non connecté conserve Accueil, Mon panier, Connexion et Créer un compte.
+
+- Favoris : ajouter/retirer des produits depuis leur fiche ou le catalogue, persistance dans D1 et isolation par compte acheteur. Un favori indisponible reste retirable sans révéler les informations privées du vendeur.
+- Historique : commandes terminées uniquement, total des produits, pagination, liens vers les détails. Un statut terminé n'est pas une preuve de paiement : règlement direct auprès du vendeur.
+- Coordonnées de livraison : créer, modifier, supprimer et définir une adresse par défaut ; nom du destinataire, téléphone, localité, quartier, repère, instructions. Le client peut sélectionner son adresse sauvegardée ou saisir une adresse manuellement lors de la commande ; le vendeur reçoit le destinataire et l’adresse de la commande sans accéder au carnet privé.
+- Paramètres : modifier le nom et le téléphone, consulter l’adresse e-mail, changer le mot de passe avec vérification de l’ancien et révocation des sessions acheteur. Pas de changement d'e-mail ni de récupération par e-mail automatisée.
+- Les favoris et adresses sont synchronisés entre appareils par D1 ; le panier reste local au navigateur.
+- Paiements et livraisons restent gérés directement par les boutiques, sans intégration automatique de paiement à ce stade.
+
+Tests locaux V1.4 : routes, favoris privés, historique des commandes terminées, adresses multiples et par défaut, contrôle de propriété des adresses, utilisation de l'adresse dans une commande, modification du profil, révocation des sessions après changement de mot de passe. Le navigateur réel et le déploiement Cloudflare restent à vérifier.
 
 ## Mise à jour V1.2 vers V1.3
 
@@ -79,7 +114,7 @@ Pour conserver votre installation déjà opérationnelle : sauvegarder la D1 exi
 
     npx wrangler pages project create finalmega
 
-4. Appliquer les quatre migrations à la base existante (sauvegarder d'abord si elle contient des données) :
+4. Appliquer les cinq migrations à la base existante (sauvegarder d'abord si elle contient des données) :
 
     npx wrangler d1 migrations apply finalmega_d1 --remote
 
@@ -93,7 +128,7 @@ Pour conserver votre installation déjà opérationnelle : sauvegarder la D1 exi
 
 Vérifier les bindings DB, KV et R2 dans les paramètres de production et de prévisualisation. Le nom du projet proposé est finalmega ; le domaine sera celui attribué par Cloudflare. En cas de déploiement Git, répertoire de sortie public, aucune compilation nécessaire. Les migrations doivent être appliquées séparément. Le dossier public contient _worker.js : ne le supprimer ni ne le déplacer.
 
-Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql, 0002_admin.sql, 0003_self_service.sql puis 0004_marketplace.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
+Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql, 0002_admin.sql, 0003_self_service.sql, 0004_marketplace.sql puis 0005_buyer_account.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
 
 ## Premier super administrateur
 - Ouvrir l'application.
