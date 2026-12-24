@@ -1,0 +1,17 @@
+V1.6.2 — Tests locaux; navigation DOM simulée, sans navigateur réel ni déploiement Cloudflare.
+OK: 16 logiciels, 148 rubriques, routes publiques, espace client, superadmin, actions, pagination et protection des retours.
+OK: 16 logiciels, initialisation, rôles, cloisonnement, abonnements, banque, immutabilité, fichiers R2 et catalogue KV.
+OK V1.1: inscription publique, création isolée, catalogue, essai unique, paiement validé, renouvellement, résiliation et profil.
+OK V1.2: fiches par identifiant, accès cloisonnés et réécriture des routes HTML.
+OK V1.5: déclaration, contrôle, refus, nouvelle déclaration, confirmation unique, isolation, notifications par étape, trésorerie.
+OK V1.3: catalogue public, deux vendeurs, compte acheteur isolé, réservation des stocks, commande multi-boutiques atomique, idempotence, isolation vendeur et annulation.
+OK V1.3: verrouillage optimiste du stock en cas de modification concurrente.
+OK V1.4: favoris privés, historique, adresses enregistrées et par défaut, commande avec adresse, profil, changement de mot de passe et isolation acheteurs.
+OK V1.5: services publiés, aucune livraison/stock pour prestation seule, coordonnées après validation et encaissement espèces.
+MEGA BOUTIQUE L’accès à la gestion MEGA BOUTIQUE est réservé à l’administrateur de la boutique.
+MEGA BOUTIQUE L’accès à la gestion MEGA BOUTIQUE est réservé à l’administrateur de la boutique.
+OK V1.6: intégration complète, comptes MEGA, deux vendeurs, commandes séparées, règlement direct Wave, vente et stock liés, contrôle de double encaissement.
+DIABO API bf8cfe6b /api/save Données Boutique : registre obligations invalide. Aucune donnée n’a été supprimée.
+OK V1.6.2 : ancienne sauvegarde incomplète récupérée ; obligations, trésorerie, stock, ventes payées et données comptables préservés ; registre malformé refusé.
+OK V1.6.2 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.
+OK: merchant JS startup and 15 sections using actual HTML ID contract, old and populated data (DOM simulation).

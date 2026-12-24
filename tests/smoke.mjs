@@ -252,7 +252,29 @@ const mod=(await req("market/admin")).shops.find(s=>s.tenant_id===t);assert.ok(m
 await req("market/admin","PATCH",{tenant_id:t,blocked:true});assert.ok(!(await pro("catalog")).some(x=>x.shop===t));await req("market/admin","PATCH",{tenant_id:t,blocked:false});
 assert.ok((await pro("catalog")).some(x=>x.shop===t));
 console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, commandes séparées, règlement direct Wave, vente et stock liés, contrôle de double encaissement.");
-// V1.6.1: emulate Cloudflare Pages' pretty URLs, redirecting every HTML file request.
+// V1.6.2: old persisted records from V1.6 and fully populated ledgers, no destructive migration.
+{
+ cookie=acookie;proSeller=true;proCsrf=am.csrf;
+ const row=db.prepare("SELECT data,version FROM gg_data WHERE shop=?").get(t),legacy=JSON.parse(row.data);
+ const registries=["obligations","stockMovements","cashAdjustments","closures","audit","serviceCategories","serviceBillingModes"];
+ // Simulate an old uninitialized set of optional registers (retain stock movements and actual audit entries).
+ for(const k of registries.filter(k=>!["stockMovements","audit"].includes(k)))delete legacy[k];
+ const raw=JSON.stringify(legacy);
+ db.prepare("UPDATE gg_data SET data=? WHERE shop=?").run(raw,t);
+ const recovered=await pro("load");for(const k of registries)assert.ok(Array.isArray(recovered.data[k]),k);
+ assert.deepEqual(recovered.data.sales,legacy.sales);assert.deepEqual(recovered.data.products,legacy.products);
+ assert.deepEqual(recovered.data.stockMovements,legacy.stockMovements);
+ assert.equal(recovered.version,row.version);assert.equal(db.prepare("SELECT data FROM gg_data WHERE shop=?").get(t).data,raw,"read does not erase/rewrite data");
+ recovered.data.obligations.push({id:"obl-1",label:"Loyer",amount:2000,start:"2026-12-01",payments:[{month:"2026-12",amount:500,date:"2026-12-24"}]});
+ recovered.data.cashAdjustments.push({id:"cash-1",date:"2026-12-24",type:"Entrée",label:"Solde initial",method:"Espèces",amount:1000});
+ await pro("save","POST",{version:recovered.version,data:recovered.data});
+ const reopened=await pro("load");assert.deepEqual(reopened.data.obligations,recovered.data.obligations);assert.deepEqual(reopened.data.cashAdjustments,recovered.data.cashAdjustments);assert.deepEqual(reopened.data.sales,legacy.sales);
+ const corrupt={...reopened.data,obligations:{legacy:"do not erase"}};
+ await pro("save","POST",{version:reopened.version,data:corrupt},409);
+ assert.deepEqual((await pro("load")).data.obligations,reopened.data.obligations);
+ console.log("OK V1.6.2 : ancienne sauvegarde incomplète récupérée ; obligations, trésorerie, stock, ventes payées et données comptables préservés ; registre malformé refusé.");
+}
+// V1.6.2: emulate Cloudflare Pages' pretty URLs, redirecting every HTML file request.
 {
  const {readFile}=await import("node:fs/promises");
  const sellerHtml=await readFile(new URL("../public/boutique-pro-assets/gestion.html",import.meta.url),"utf8");
@@ -268,7 +290,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.1");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.2");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
  for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
@@ -277,7 +299,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const head=await worker.fetch(new Request(origin+"/gestion/dashboard",{method:"HEAD"}),env);assert.equal(head.status,200);assert.equal(await head.text(),"");
  env.ASSETS={fetch:async()=>new Response('<html><title>MEGA SERVICES ERP</title></html>')};const missing=await worker.fetch(new Request(origin+"/gestion/dashboard"),env);assert.equal(missing.status,503);assert.match(await missing.text(),/fichier de gestion indisponible/);
  env.ASSETS=saved;
- console.log("OK V1.6.1 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.");
+ console.log("OK V1.6.2 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.");
 }
 if(process.env.MEGA_BROWSER_TEST==="1"){
  const {createServer}=await import("node:http");const {readFile}=await import("node:fs/promises");const {resolve,extname}=await import("node:path");const {fileURLToPath}=await import("node:url");

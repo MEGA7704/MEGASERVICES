@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.6.1 — Correction ouverture MEGA BOUTIQUE
+# MEGA SERVICES ERP — V1.6.2 — Correction des données MEGA BOUTIQUE
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,15 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Correctif V1.6.2 — Initialisation des registres Boutique
+
+L'erreur `db.obligations is undefined` provenait du chargement d'une ancienne sauvegarde incomplète après l'initialisation des registres. Le serveur et le navigateur partagent désormais une normalisation du schéma, avant tout rendu ou traitement. Les onze registres sont complétés s'ils sont absents, sans écraser les données existantes ; une valeur de registre malformée est signalée plutôt qu'effacée. Les données complétées sont persistées lors d'une sauvegarde normale.
+
+- Aucune migration SQL supplémentaire si 0007 est déjà appliquée. Ne pas réinitialiser D1.
+- Déployer le dossier public complet, notamment `_worker.js`, `_routes.json` et `boutique-pro-assets/schema.js`.
+- Ouvrir https://megaservices.pages.dev/gestion/dashboard?v=1.6.2 après déploiement.
+- Vérifications locales : `node tests/routes.cjs`, `node tests/smoke.mjs`, `node tests/boutique-render.cjs`. Ce dernier teste l'initialisation du vrai JavaScript de gestion et le rendu des quinze rubriques avec un DOM simulé, sur des données anciennes et renseignées. Aucun contrôle visuel en navigateur réel ni déploiement distant n'a été effectué.
 
 ## Correctif V1.6.1 — Page indisponible
 
@@ -46,7 +55,7 @@ Au premier accès d'un administrateur boutique, les produits, services et client
 
 ### Reconstruction du Worker
 ```sh
-cat public/catalog.js market-core.js boutique-engine.js boutique-bridge.js worker-core.js > public/_worker.js
+cat public/catalog.js market-core.js public/boutique-pro-assets/schema.js boutique-engine.js boutique-bridge.js worker-core.js > public/_worker.js
 ```
 
 ## Mise à jour V1.4 vers V1.5 — MEGA BOUTIQUE PRO
@@ -212,7 +221,7 @@ Le déploiement distant et les ressources Cloudflare n'ont pas été vérifiés 
 - public/style.css : design.
 - public/_worker.js : API Advanced Mode autonome.
 - worker-core.js : source API à concaténer si modifiée :
-  cat public/catalog.js market-core.js worker-core.js > public/_worker.js
+  cat public/catalog.js market-core.js public/boutique-pro-assets/schema.js boutique-engine.js boutique-bridge.js worker-core.js > public/_worker.js
 - migrations : scripts D1.
 - wrangler.toml : trois liaisons.
 - tests : test local.
