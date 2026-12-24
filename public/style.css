@@ -85,3 +85,22 @@ a.btn:focus-visible{outline:3px solid #78aaf4;outline-offset:2px}
 .recovery-verify input{width:auto;margin-top:3px}
 .recovery-code{font-family:monospace;overflow-wrap:anywhere;user-select:all;background:#edf4ff;color:#173e77;border:1px dashed #98b6e2;padding:19px;text-align:center;font-size:clamp(17px,3vw,23px);margin:20px 0;border-radius:10px}
 @media(max-width:740px){.auth-main{padding:24px 15px}.auth-layout{grid-template-columns:1fr;max-width:500px}.auth-brand-panel{padding:20px 24px;gap:12px;display:flex;flex-direction:row;align-items:center}.auth-brand-panel img{width:44px;height:44px}.auth-brand-panel h2{font-size:19px;margin:0}.auth-brand-panel .auth-kicker{margin:0 0 4px;font-size:10px}.auth-brand-panel p:not(.auth-kicker),.auth-brand-panel ul,.auth-brand-panel small{display:none}.auth-form-panel{padding:27px 23px}.auth-top .row{gap:5px}.auth-top .btn{font-size:12px;padding:8px}.auth-top .brand{font-size:12px;gap:6px}.auth-top .brand img{width:34px;height:34px}}
+
+/* Professional authentication is separate from the buyer dialog and business forms. */
+#professional-auth{width:min(900px,calc(100vw - 32px));max-height:90vh;max-height:90dvh;padding:0;overflow:auto;border-radius:20px;background:#fff}
+#professional-auth::backdrop{background:#10233da6;backdrop-filter:blur(3px)}
+.professional-auth-layout{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(0,1.28fr)}
+.professional-auth-layout .auth-brand-panel{padding:32px;gap:26px}
+.professional-auth-panel{position:relative;padding:40px 36px;min-width:0}
+.professional-eyebrow{font-size:12px;font-weight:800;letter-spacing:1.4px;color:#145cd0;margin:0 0 10px}
+.professional-auth-panel h2{font-size:clamp(26px,3vw,34px);line-height:1.15;letter-spacing:-.6px}
+.professional-auth-panel .auth-subtitle{margin:10px 0 20px}
+.professional-close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;font-size:24px;line-height:1;text-align:center}
+.professional-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:#eaf0f9;margin-bottom:22px}
+.professional-auth-tabs button{background:transparent;color:#405775;padding:11px 8px;box-shadow:none}
+.professional-auth-tabs button.active{background:#fff;color:#145cd0;box-shadow:0 2px 6px #18375618}
+.professional-register-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.auth-form .professional-consent{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:13px;line-height:1.5;font-weight:400}
+.auth-form .professional-consent input{width:16px;height:16px;flex:none;margin:2px 0 0}
+@media(max-width:680px){#professional-auth{width:calc(100vw - 20px);border-radius:14px}.professional-auth-layout{grid-template-columns:1fr}.professional-auth-layout .auth-brand-panel{display:none}.professional-auth-panel{padding:30px 20px 24px}.professional-register-grid{grid-template-columns:1fr}}
+@media(max-height:520px){#professional-auth{max-height:calc(100vh - 16px)}}

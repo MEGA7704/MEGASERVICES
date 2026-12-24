@@ -291,7 +291,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.2");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.5");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
  for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test","/service/test","/boutique/test","/boutiques","/produits","/services"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
@@ -411,4 +411,30 @@ if(process.env.MEGA_BROWSER_TEST==="1"){
  assert.notEqual(cookie,popupBuyerCookie);
  await req("me","GET",undefined,401);
  console.log("OK V1.7.1: inscription/connexion acheteur réelles, cookie acheteur distinct, identifiants professionnels refusés et portail professionnel protégé.");
+}
+
+// V1.7.3: authenticated buyer session with safe initialization and isolation.
+{
+ const buyerCookie=cookie;
+ const buyer=db.prepare("SELECT id FROM market_buyers WHERE email=?").get("popup-client@example.test").id;
+ cookie="";await pro("client/session","GET",undefined,401);
+ cookie=root;await pro("client/session","GET",undefined,401);
+ cookie=buyerCookie;
+ const session=await pro("client/session");assert.equal(session.role,"CLIENT");assert.ok(session.csrf);assert.equal(session.state.email,"popup-client@example.test");
+ assert.equal(session.state.profile.name,"Client popup");
+ const original=db.prepare("SELECT * FROM gg_client_state WHERE uid=?").get(buyer);
+ db.prepare("UPDATE gg_client_state SET cart=?, favorites=? WHERE uid=?").run('{"new-stock":2}','["new-stock"]',buyer);
+ const retained=await pro("client/session");assert.deepEqual(retained.state.cart,{"new-stock":2});assert.deepEqual(retained.state.favorites,["new-stock"]);
+ db.prepare("UPDATE gg_client_state SET cart=?, favorites=? WHERE uid=?").run('null','',buyer);
+ const normalized=await pro("client/session");assert.deepEqual(normalized.state.cart,{});assert.deepEqual(normalized.state.favorites,[]);
+ db.prepare("UPDATE gg_client_state SET cart=? WHERE uid=?").run('oops',buyer);
+ await pro("client/session","GET",undefined,409);
+ assert.equal(db.prepare("SELECT cart FROM gg_client_state WHERE uid=?").get(buyer).cart,'oops');
+ db.prepare("UPDATE gg_client_state SET cart=?, favorites=? WHERE uid=?").run(original.cart,original.favorites,buyer);
+ // In-memory database only: simulate an absent migration table and retain original data.
+ db.exec("ALTER TABLE gg_client_state RENAME TO gg_client_state_test_backup");
+ const repaired=await pro("client/session");assert.equal(repaired.state.profile.name,"Client popup");assert.deepEqual(repaired.state.cart,{});
+ db.exec("DROP TABLE gg_client_state; ALTER TABLE gg_client_state_test_backup RENAME TO gg_client_state");
+ assert.deepEqual(db.prepare("SELECT * FROM gg_client_state WHERE uid=?").get(buyer),original);
+ console.log("OK V1.7.3 : session acheteur, accès professionnel refusé, données conservées, registre absent initialisé, registre invalide signalé sans écrasement.");
 }

@@ -62,7 +62,17 @@ if(p==='/api/me')return json({role:s.role,csrf:s.csrf,force:s.force,shop:s.shop?
 // Client state and orders. Prices and ownership are checked on the server.
 const activeShop = row => row && row.status==='active';
 const textVal=(v,max=150)=>typeof v==='string'?v.trim().slice(0,max):'';
-const parseState=row=>({version:row.version,profile:JSON.parse(row.profile),delivery:JSON.parse(row.delivery),cart:JSON.parse(row.cart),favorites:JSON.parse(row.favorites)});
+const parseState=row=>{
+ if(!row)throw Object.assign(Error("Données Boutique : registre client introuvable."),{status:409});
+ const read=(key,array=false)=>{
+  let v;try{v=row[key]==null||row[key]===''?(array?[]:{}):JSON.parse(row[key])}catch{throw Object.assign(Error("Données Boutique : registre client "+key+" invalide. Aucune donnée n’a été supprimée."),{status:409})}
+  if(v===null)v=array?[]:{};
+  if(array?!Array.isArray(v):typeof v!=='object'||Array.isArray(v))throw Object.assign(Error("Données Boutique : registre client "+key+" invalide. Aucune donnée n’a été supprimée."),{status:409});
+  return v;
+ };
+ const profile={name:s.name||'',phone:s.phone||'',...read('profile')};
+ return {version:row.version,profile,delivery:{name:profile.name,phone:profile.phone,location:'',address:'',...read('delivery')},cart:read('cart'),favorites:read('favorites',true)};
+};
 // A notification is specific to the current workflow stage and recipient.
 function noticeStage(o,recipient){
  if(!['shop','client'].includes(recipient))return null;
@@ -74,7 +84,7 @@ function noticeStage(o,recipient){
  return 'paid';
 }
 const orderView=row=>({central:!!row.central,paid_at:row.paid_at,shop_notice:row.shop_notice,client_notice:row.client_notice,forwarded:row.forwarded,fulfilment:row.fulfilment,parcel:row.parcel?JSON.parse(row.parcel):null,payout_at:row.payout_at,payout_ref:row.payout_ref,id:row.id,checkout:row.checkout,shop_name:row.shop_name,lines:JSON.parse(row.lines),total:row.total,delivery:JSON.parse(row.delivery),status:row.status,created:row.created,updated:row.updated,payment_method:row.payment_method,payment_ref:row.payment_ref,declaration:row.declaration?JSON.parse(row.declaration):null,payment_notice:row.payment_notice||''});
-const getClientState=async()=>{await q('INSERT OR IGNORE INTO gg_client_state(uid) VALUES(?)',s.id).run();return parseState(await one('SELECT * FROM gg_client_state WHERE uid=?',s.id));};
+const getClientState=async()=>parseState(await one('SELECT * FROM gg_client_state WHERE uid=?',s.id));
 const offer=async id=>one(publicSelect+" AND p.id=?",now(),id);
 const getConfig=async shop=>{const row=await one('SELECT config FROM gg_delivery_config WHERE shop=?',shop);return row?JSON.parse(row.config):null};
 const ensureClientHidden=()=>q('CREATE TABLE IF NOT EXISTS gg_client_hidden_orders (uid TEXT NOT NULL, order_id TEXT NOT NULL, PRIMARY KEY(uid,order_id))').run();
@@ -84,6 +94,7 @@ if(p==='/api/client/delivery-options'&&method==='GET'){if(s.role!=='CLIENT')retu
 if(p.startsWith('/api/client/')){
  if(s.role!=='CLIENT')return fail('Accès client uniquement',403);
  const state=await getClientState();
+ if(p==='/api/client/session'&&method==='GET')return json({role:'CLIENT',csrf:s.csrf,state:{...state,email:s.email}});
  if(p==='/api/client/state'&&method==='GET')return json({...state,email:s.email});
  if(p==='/api/client/orders'&&method==='GET'){await ensureClientHidden();return json(await Promise.all((await all('SELECT o.*, h.order_id AS hidden_order_id FROM gg_orders o LEFT JOIN gg_client_hidden_orders h ON h.order_id=o.id AND h.uid=o.uid WHERE o.uid=? AND o.central=0 ORDER BY o.created DESC',s.id)).map(async row=>({...orderView(row),history_hidden:!!(row.client_history_hidden||row.hidden_order_id),...(row.status==='pending'?{delivery:{...JSON.parse(row.delivery),payment:{wave:'',usdt:''}}}:{}),whatsapp:(row.status==='paid'||(row.status==='accepted'&&!!row.declaration))?(row.central?'':(await getConfig(row.shop))?.whatsapp)||'':''}))));
  }

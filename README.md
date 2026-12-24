@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.2 — Menu client connecté
+# MEGA SERVICES ERP — V1.7.5 — Popup de connexion professionnelle
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,16 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.5 — Popup de connexion professionnelle
+Le menu public du portail contient Espace commercial, Nos logiciels et Connexion (plus de bouton Créer un compte dans le menu). Connexion ouvre un dialogue natif responsive avec deux modes, connexion et inscription. Le bouton d’inscription dans la bannière ouvre directement le mode inscription. Le formulaire professionnel unique utilise les API existantes /api/login et /api/register. Aucune sélection de rôle : le rôle enregistré côté serveur ouvre le tableau de bord Super Admin, le catalogue administrateur ou Mes logiciels pour agent/lecture seule. Les retours protégés valides sont conservés ; les contrôles de rôle et d’abonnement restent actifs. L’inscription publique crée uniquement un espace indépendant avec son administrateur. Les comptes des utilisateurs internes sont toujours créés par leur administrateur. Affichage/masquage du mot de passe et récupération professionnelle conservés. Les anciennes URL directes /connexion et /inscription restent fonctionnelles et les pages de récupération accessibles. Le popup acheteur reste indépendant. Aucune nouvelle migration ; redéployer public complet. Tests locaux API/DOM, pas de déploiement distant.
+
+## V1.7.4 — Accès direct à MEGA SERVICES
+Le bouton « Gérer ma boutique » du catalogue public pointe vers la racine du site (https://megaservices.pages.dev/), sans passage par le formulaire professionnel. Connexion acheteur, menus connectés, gestion des boutiques et données inchangés. Déployer le dossier public complet. Aucune nouvelle migration SQL.
+
+## V1.7.3 — Correction de l’accès client
+La V1.7.2 masquait les erreurs de chargement après une connexion acceptée. Le nouvel endpoint /api/boutique-pro/client/session vérifie le cookie acheteur et charge le registre dans une même réponse, sans basculer vers l’identité professionnelle. Le formulaire affiche désormais l’erreur réelle et le menu client apparaît après vérification de la session. Une table gg_client_state manquante est créée avec le schéma 0007 ; un registre absent est initialisé sans écraser les registres existants. Les données invalides sont signalées, jamais supprimées automatiquement.
+Déployer le dossier public COMPLET, y compris _worker.js et boutique-pro-assets. Aucune migration nouvelle si 0001 à 0008 sont installées. Catalogue : https://megaservices.pages.dev/boutique-pro?v=1.7.3. Diagnostic après connexion : /api/boutique-pro/client/session (ne pas partager la réponse contenant des données personnelles). Si une erreur CLIENT_STATE subsiste, vérifier la migration 0007 et les liaisons D1. Tests locaux ; pas de déploiement distant.
 
 ## V1.7.2 — Menu du client connecté
 Dès la réussite de la connexion acheteur, le menu est remplacé dans la page par les huit actions : Accueil, Mon panier (compteur), Mes commandes, Mes favoris, Mon historique d’achats, Mes coordonnées de livraison, Paramètres, Déconnexion. Le nom du client, Connexion, Créer un compte et le bouton Logiciels ne figurent pas dans le menu connecté. La barre commune est une grille d'une seule ligne ; sur les écrans moyens les libellés sont courts et sur téléphone les actions utilisent des icônes étiquetées. Les anciennes pages /commerce/ conservent leurs données et destinations historiques, mais adoptent la même présentation ; les liens historiques sont également accessibles dans les rubriques correspondantes du nouvel espace /client/. Les menus professionnels ne sont pas modifiés.

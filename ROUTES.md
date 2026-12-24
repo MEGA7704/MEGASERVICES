@@ -363,3 +363,6 @@ API privées : `GET/POST /api/market/seller/payment-settings`, `GET /api/market/
 - /superadmin/demandes-mot-de-passe ; /espace/demandes-mot-de-passe
 - POST /api/recovery/request et /api/recovery/redeem
 - GET /api/password-recovery ; POST /api/password-recovery/:id (responsable autorisé uniquement)
+
+## V1.7.3 — Session acheteur
+- GET /api/boutique-pro/client/session : identité acheteur vérifiée, jeton CSRF et état privé du client.
