@@ -217,7 +217,7 @@ await pro("shop/delivery","POST",{city:"Diabo",districts:["Saya"],cities:["Bouak
 cookie=bSeller;const bm=await pro("me");assert.equal(bm.shop.id,t2);proCsrf=bm.csrf;const bd=await pro("load");
 bd.data.products.push({id:"new-stock-b",name:"Article B",code:"BB",type:"Produit",category:"Test",price:600,cost:200,stock:5,published:true,publicDescription:"Article test B",publicImage:""});
 await pro("save","POST",{version:bd.version,data:bd.data});
-cookie=root;await pro("shop/orders","GET",undefined,401);await pro("admin/central","GET",undefined,404);
+cookie=root;await pro("shop/orders","GET",undefined,403);await pro("admin/central","GET",undefined,404);
 cookie=buyer2;proSeller=false;const cm=await pro("me");assert.equal(cm.role,"CLIENT");proCsrf=cm.csrf;
 let cs=await pro("client/state");const ag=t+"-new-stock",bg=t2+"-new-stock-b";
 const catPro=await pro("catalog");assert.ok(catPro.some(x=>x.id===ag));assert.ok(catPro.some(x=>x.id===bg));
@@ -247,15 +247,42 @@ await pro("shop/orders/notice","POST",{id:ao.id,stage:"paid:ready",channel:"sms"
 await pro("shop/orders/fulfil","POST",{id:ao.id,stage:"delivered"});
 assert.equal((await pro("shop/orders"))[0].fulfilment,"delivered");
 cookie=bSeller;proCsrf=bm.csrf;const other=await pro("load");assert.equal(other.data.products.find(p=>p.id==="new-stock-b").stock,5);assert.ok(!other.data.sales.some(s=>s.id===ao.id));
-cookie=root;await pro("load","GET",undefined,401);
+cookie=root;await pro("load","GET",undefined,403);
 const mod=(await req("market/admin")).shops.find(s=>s.tenant_id===t);assert.ok(mod);
 await req("market/admin","PATCH",{tenant_id:t,blocked:true});assert.ok(!(await pro("catalog")).some(x=>x.shop===t));await req("market/admin","PATCH",{tenant_id:t,blocked:false});
 assert.ok((await pro("catalog")).some(x=>x.shop===t));
 console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, commandes séparées, règlement direct Wave, vente et stock liés, contrôle de double encaissement.");
+// V1.6.1: emulate Cloudflare Pages' pretty URLs, redirecting every HTML file request.
+{
+ const {readFile}=await import("node:fs/promises");
+ const sellerHtml=await readFile(new URL("../public/boutique-pro-assets/gestion.html",import.meta.url),"utf8");
+ const catalogHtml=await readFile(new URL("../public/boutique-pro-assets/index.html",import.meta.url),"utf8");
+ const seen=[];const saved=env.ASSETS;
+ env.ASSETS={fetch:async r=>{const p=new URL(r.url).pathname;seen.push(p);
+  if(p==="/boutique-pro-assets/gestion.html")return new Response(null,{status:308,headers:{Location:"/boutique-pro-assets/gestion"}});
+  if(p==="/boutique-pro-assets/index.html")return new Response(null,{status:308,headers:{Location:"/boutique-pro-assets/"}});
+  if(p==="/boutique-pro-assets/gestion")return new Response(sellerHtml,{headers:{"Content-Type":"text/html","Content-Security-Policy":"default-src 'self'; script-src 'self'","Cache-Control":"public, max-age=86400"}});
+  if(p==="/boutique-pro-assets/")return new Response(catalogHtml,{headers:{"Content-Type":"text/html"}});
+  return new Response('<html><title>MEGA SERVICES ERP</title><div id="app"></div></html>',{headers:{"Content-Type":"text/html"}});
+ }};
+ const origin="https://megaservices.pages.dev";
+ for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
+  const r=await worker.fetch(new Request(origin+path),env);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.1");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+ }
+ for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test"]){
+  const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
+ }
+ assert.ok(seen.every(p=>p==="/boutique-pro-assets/gestion"||p==="/boutique-pro-assets/"),"requests use only pretty paths");
+ const head=await worker.fetch(new Request(origin+"/gestion/dashboard",{method:"HEAD"}),env);assert.equal(head.status,200);assert.equal(await head.text(),"");
+ env.ASSETS={fetch:async()=>new Response('<html><title>MEGA SERVICES ERP</title></html>')};const missing=await worker.fetch(new Request(origin+"/gestion/dashboard"),env);assert.equal(missing.status,503);assert.match(await missing.text(),/fichier de gestion indisponible/);
+ env.ASSETS=saved;
+ console.log("OK V1.6.1 : adresse exacte signalée, accès direct, anciennes URL, chemins Cloudflare sans extension, absence de redirection, CSP vendeur, erreur de déploiement explicite.");
+}
 if(process.env.MEGA_BROWSER_TEST==="1"){
  const {createServer}=await import("node:http");const {readFile}=await import("node:fs/promises");const {resolve,extname}=await import("node:path");const {fileURLToPath}=await import("node:url");
  const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".json":"application/json"};
- const rootDir=fileURLToPath(new URL("../public/",import.meta.url));env.ASSETS={fetch:async r=>{const path=new URL(r.url).pathname;const file=resolve(rootDir,"."+ (path==="/"?"/index.html":path));if(!file.startsWith(rootDir))return new Response("Forbidden",{status:403});try{return new Response(await readFile(file),{headers:{"Content-Type":mime[extname(file)]||"application/octet-stream"}})}catch{return new Response("Not found",{status:404})}}};
+ const rootDir=fileURLToPath(new URL("../public/",import.meta.url));env.ASSETS={fetch:async r=>{let path=new URL(r.url).pathname;if(path==="/boutique-pro-assets/gestion")path+=".html";if(path==="/boutique-pro-assets/")path+="index.html";const file=resolve(rootDir,"."+ (path==="/"?"/index.html":path));if(!file.startsWith(rootDir))return new Response("Forbidden",{status:403});try{return new Response(await readFile(file),{headers:{"Content-Type":mime[extname(file)]||"application/octet-stream"}})}catch{return new Response("Not found",{status:404})}}};
  const server=createServer(async (r,res)=>{try{const body=[];for await(const chunk of r)body.push(chunk);const blob=Buffer.concat(body);const a=await worker.fetch(new Request("http://127.0.0.1:"+server.address().port+r.url,{method:r.method,headers:r.headers,body:blob.length?blob:undefined}),env);res.writeHead(a.status,Object.fromEntries(a.headers));res.end(Buffer.from(await a.arrayBuffer()))}catch(e){res.writeHead(500);res.end(String(e))}});
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
  const {createRequire}=await import("node:module");const require=createRequire(import.meta.url);const {chromium}=require("playwright");

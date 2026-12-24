@@ -1,4 +1,25 @@
-const boutiquePages=/^\/(gestion(?:\/.*)?|client(?:\/.*)?|produit\/[^/]+|service\/[^/]+|boutique\/[^/]+|produits|services|boutique-pro)$/;
+const boutiquePages=/^\/(gestion(?:\/.*)?|client(?:\/.*)?|produit\/[^/]+|service\/[^/]+|boutique\/[^/]+|produits|services|boutique-pro\/?|boutique-pro-assets(?:\/|\/(?:gestion|index)(?:\.html)?\/?)?)$/;
+const boutiqueSellerPage=path=>/^\/gestion(?:\/|$)/.test(path)||/^\/boutique-pro-assets\/gestion(?:\.html)?\/?$/.test(path);
+const boutiqueRevision="1.6.1";
+async function boutiqueHtml(req,env,url){
+ const seller=boutiqueSellerPage(url.pathname);
+ const target=new URL(seller?"/boutique-pro-assets/gestion":"/boutique-pro-assets/",url.origin);
+ // Pages serves HTML at the pretty path. Never transmit its asset redirects to the browser.
+ let asset=await env.ASSETS.fetch(new Request(target,{method:"GET",headers:{Accept:"text/html"}}));
+ if(asset.status>=300&&asset.status<400){
+  const loc=asset.headers.get("Location");if(loc){const to=new URL(loc,target);if(to.origin===url.origin&&to.pathname.startsWith("/boutique-pro-assets/")&&to.href!==target.href)asset=await env.ASSETS.fetch(new Request(to,{method:"GET",headers:{Accept:"text/html"}}));}
+ }
+ const html=asset.ok?await asset.text():"";
+ const valid=seller?html.includes('id="companyTop"')&&html.includes('id="dashboard"'):html.includes('id="mainNav"')&&html.includes('id="main"');
+ if(!valid)return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MEGA BOUTIQUE — chargement</title><h1>MEGA BOUTIQUE : fichier de gestion indisponible</h1><p>Redéployez le dossier public complet de la version 1.6.1, incluant boutique-pro-assets et _worker.js.</p><p><a href="/espace/mes-logiciels">Retour aux logiciels MEGA</a></p></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ const headers=new Headers(asset.headers);
+ for(const k of ["Location","Content-Length","Content-Encoding","ETag","Last-Modified","Content-Range"])headers.delete(k);
+ headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","no-store, max-age=0");headers.set("X-Mega-Boutique-Version",boutiqueRevision);headers.set("X-Mega-Boutique-Page",seller?"gestion":"catalogue");
+ // The supplied merchant interface uses inline event attributes. Script files themselves remain same-origin.
+ headers.set("Content-Security-Policy",seller?"default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-elem 'self'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+ headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","same-origin");headers.set("X-Frame-Options","DENY");
+ return new Response(req.method==="HEAD"?null:html,{status:200,headers});
+}
 function boutiqueRequestPath(path){return path.startsWith("/api/boutique-pro/")||path.startsWith("/api/media/")||boutiquePages.test(path);}
 async function boutiqueAccount(req,env,preferSeller=false){
  let professional=null,buyer=null;
@@ -11,9 +32,9 @@ async function boutiqueAccount(req,env,preferSeller=false){
   await run(env,"INSERT OR IGNORE INTO gg_client_state(uid,profile,delivery) VALUES(?,?,?)",id,JSON.stringify(profile),JSON.stringify(delivery));
   return {id,email:buyer.email,role:"CLIENT",shop:null,force:0,csrf:await sha("boutique-buyer:"+token)};
  }
- if(!professional||professional.role!=="admin")return null;
+ if(!professional)return null;if(professional.role!=="admin"){if(preferSeller)fail("L’accès à la gestion MEGA BOUTIQUE est réservé à l’administrateur de la boutique.",403);return null;}
  const t=professional.tenant_id;
- try{await scope(env,professional,t,"boutique")}catch{return null}
+ try{await scope(env,professional,t,"boutique")}catch(e){if(preferSeller)throw e;return null}
  const company=await first(env,"SELECT t.*,s.plan,s.expires,sh.name AS shop_name,sh.phone AS shop_phone,sh.locality,sh.blocked FROM tenants t JOIN subscriptions s ON s.tenant_id=t.id AND s.product_id='boutique' LEFT JOIN market_shops sh ON sh.tenant_id=t.id WHERE t.id=?",t);
  if(!company)return null;
  const expiry=company.expires?Date.parse(company.expires.slice(0,10)+"T23:59:59.999Z"):null;
@@ -42,13 +63,12 @@ async function boutiqueInit(env,company,t,email){
 }
 async function boutiqueDispatch(req,env,url){
  const path=url.pathname;
- if(boutiquePages.test(path)){if(!["GET","HEAD"].includes(req.method))return new Response("Méthode interdite",{status:405});if(path==="/gestion"||path==="/gestion/")return Response.redirect(url.origin+"/gestion/dashboard",302);
-  const target=new URL(path.startsWith("/gestion/")?"/boutique-pro-assets/gestion.html":"/boutique-pro-assets/index.html",url);return env.ASSETS.fetch(new Request(target,req))
+ if(boutiquePages.test(path)){if(!["GET","HEAD"].includes(req.method))return new Response("Méthode interdite",{status:405});return boutiqueHtml(req,env,url)
  }
  const action=path.startsWith("/api/media/")?path.slice(5):path.slice("/api/boutique-pro/".length);
  if(!/^(catalog|me|logout|password|load|save|media\/[a-zA-Z0-9_-]+\/[a-f0-9]{64}\.jpg|shop\/(delivery|orders(?:\/(status|pay|payment-reject|fulfil|notice))?)|client\/(state|orders(?:\/(declare|hide))?|delivery-options|update|checkout|quote))$/.test(action))return json({error:"Route non autorisée. Utilisez les comptes MEGA SERVICES."},404);
  const seller=req.headers.get("X-Mega-Boutique-Context")==="seller"||action.startsWith("shop/")||["load","save"].includes(action);
- const identity=await boutiqueAccount(req,env,seller);
+ const identity=action==="catalog"?null:await boutiqueAccount(req,env,seller);
  if(action==="password"){
    if(identity?.role!=="CLIENT"||req.method!=="POST"||req.headers.get("Origin")!==url.origin||req.headers.get("X-CSRF")!==identity.csrf)return json({error:"Accès refusé"},403);
    const d=await req.json();return marketApi(req,env,url,["market","password"],"POST",async()=>({old:d.current,password:d.password,confirm:d.confirmation}));

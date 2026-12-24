@@ -18,6 +18,7 @@ function parse(href,catalog){
  const q=u.searchParams, slug=q.get("action")||"",out={page:positive(q.get("page"),1,100000),limit:[10,25,50,100].includes(Number(q.get("limite")))?Number(q.get("limite")):25,tenant:q.get("entreprise")||"",action:slug,id:q.get("id")||"",returnTo:safeReturn(q.get("retour"))};
  if(!p.length||(p.length===1&&p[0]==="accueil"))return {...out,kind:"home"};
  if(p.length===1&&["connexion","inscription","initialisation"].includes(p[0]))return {...out,kind:{connexion:"login",inscription:"register",initialisation:"setup"}[p[0]]};
+ if(["gestion","boutique-pro-assets","boutique-pro","client","produit","service","boutique","produits","services"].includes(p[0]))return {...out,kind:"boutique-fallback"};
  if(p[0]==="commerce"){if(p.length===1)return {...out,kind:"market",marketView:"catalog"};if(p.length===2&&["panier","connexion","inscription","commandes","favoris","historique","coordonnees-livraison","parametres"].includes(p[1]))return {...out,kind:"market",marketView:p[1]};if(p.length===3&&["produit","boutique","commande"].includes(p[1]))return {...out,kind:"market",marketView:p[1],marketId:p[2]};return {...out,kind:"missing"}}
  if(p[0]==="logiciels"&&p.length===1)return {...out,kind:"catalog"};
  if(p[0]==="logiciels"&&p.length===2&&Object.hasOwn(catalog,p[1]))return {...out,kind:"product",product:p[1]};

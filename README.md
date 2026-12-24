@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.6 — MEGA BOUTIQUE INTÉGRALE
+# MEGA SERVICES ERP — V1.6.1 — Correction ouverture MEGA BOUTIQUE
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,16 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Correctif V1.6.1 — Page indisponible
+
+Le chemin signalé sur megaservices.pages.dev était `/boutique-pro-assets/gestion`. La V1.6 demandait à ASSETS le fichier `gestion.html` ; Cloudflare Pages redirige les fichiers HTML vers leur chemin public sans extension, ce qui faisait ensuite tomber cette adresse interne dans le routeur ERP. Le Worker demande désormais les chemins canoniques `/boutique-pro-assets/gestion` et `/boutique-pro-assets/` directement à ASSETS et sert la réponse HTML correcte sur les routes Boutique, sans relayer les redirections de fichiers. Les anciennes adresses de fichiers sont acceptées pour les favoris et redirections mémorisées.
+
+- Déployer intégralement le dossier `public`, y compris `_worker.js`, `_routes.json`, `boutique-pro-assets/gestion.html` et `boutique-pro-assets/gestion.js`.
+- Aucun changement dans les migrations SQL, les données, les bindings ni les règles de vente. Si 0007 a déjà été exécutée, **ne pas la rejouer**.
+- Ouvrir `https://megaservices.pages.dev/gestion/dashboard?v=1.6.1` après le déploiement, ou cliquer MEGA BOUTIQUE depuis Mes logiciels. Le paramètre de révision évite une ancienne redirection éventuellement conservée en cache.
+- Les réponses HTML Boutique annoncent `X-Mega-Boutique-Version: 1.6.1`. Les scripts de gestion sont servis depuis un fichier JS dédié, avec une politique CSP limitée aux gestionnaires d'événements HTML de l'interface fournie. Une erreur de base/session s'affiche explicitement au lieu d'une boucle de reconnexion.
+- Les tests reproduisant l'adresse signalée et les chemins sans extension sont réussis. Le site public n'a pas été redéployé par l'assistant et le contrôle navigateur réel n'a pas été réalisé dans cet environnement.
 
 ## Mise à jour V1.5 vers V1.6 — reprise intégrale du logiciel fourni
 
