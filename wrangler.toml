@@ -1,0 +1,17 @@
+name = "finalmega"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "finalmega_d1"
+database_id = "1112fd56-e5b4-4ea7-a5c8-a2027ba391d9"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "2c56a84aca5249dba1a87984c94c6f71"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "finalmega-r2"
