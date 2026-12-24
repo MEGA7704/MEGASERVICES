@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.1 — Inscription et abonnements en libre-service
+# MEGA SERVICES ERP — V1.2 — Navigation par liens
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,20 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Mise à jour V1.1 vers V1.2
+
+Aucune migration SQL supplémentaire. Ne pas réexécuter les migrations déjà installées. Ne pas supprimer les tables ou réinitialiser le Super Administrateur. Déployer uniquement le dossier public de cette version avec les mêmes liaisons D1, KV et R2.
+
+- Vraies adresses pour l'accueil, le catalogue public, les fiches des logiciels, connexion et inscription, espace client, super administration, les 16 logiciels et 144 rubriques.
+- Les liens utilisent History API, avec retour et avance du navigateur, rechargement et ouverture dans un nouvel onglet. Le Worker renvoie le document d'entrée pour les routes HTML, sans réécrire les API ni les ressources statiques.
+- Les fiches, formulaires et confirmations possèdent une adresse avec action et identifiant stable ; exemple /apps/banque/clients?action=fiche&id=IDENTIFIANT.
+- L'accès direct aux pages privées renvoie vers la connexion lorsqu'aucune session n'est active, puis vers la destination initiale après authentification. L'API vérifie encore l'abonnement, l'entreprise et le rôle. Les liens de superadministration vers un logiciel comportent la référence de l'entreprise.
+- Une adresse d'action ne modifie pas automatiquement les données : les confirmations et enregistrements exigent une action explicite. Imprimer, exporter, archiver une sélection et déconnexion restent des commandes fonctionnelles.
+- La pagination et la taille de page sont enregistrées dans l'URL ; les recherches contenant potentiellement des données personnelles ne sont pas ajoutées à l'adresse.
+- Voir ROUTES.md pour les adresses relatives.
+
+Tests V1.2 : node tests/routes.cjs et node tests/smoke.mjs réussis. Le script facultatif tests/navigation.mjs permet un test Chromium avec Playwright et un navigateur installé (variable CHROMIUM_PATH si nécessaire). Le navigateur Chromium n'était pas installé correctement dans l'environnement de test ; ce test visuel de bout en bout n'a pas pu être exécuté. Le déploiement Cloudflare réel reste à vérifier.
 
 ## Mise à jour V1.0 vers V1.1
 
