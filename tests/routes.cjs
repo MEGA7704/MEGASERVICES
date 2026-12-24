@@ -33,3 +33,8 @@ assert.equal(R.parse('/superadmin/espace-commercial',C).view,'market-admin');
 assert.equal(R.parse('/apps/boutique/commandes-web',C).view,'commandes_web');
 for(const name of ['favoris','historique','coordonnees-livraison','parametres']){const r=R.parse('/commerce/'+name,C);assert.equal(r.kind,'market');assert.equal(r.marketView,name)}
 assert.equal(R.parse('/commerce/coordonnees-livraison?action=modifier&id=stable-id',C).id,'stable-id');
+
+assert.equal(R.parse("/mot-de-passe-oublie?retour=%2Fapps%2Fbanque%2Fclients",C).returnTo,"/apps/banque/clients");
+assert.equal(R.parse("/reinitialiser-mot-de-passe",C).kind,"redeem");
+assert.equal(R.parse("/superadmin/demandes-mot-de-passe",C).view,"password-recovery");
+assert.equal(R.parse("/espace/demandes-mot-de-passe",C).view,"password-recovery");

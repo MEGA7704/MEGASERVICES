@@ -357,7 +357,7 @@ return fail('Route inconnue',404);
 })();
 const boutiquePages=/^\/(gestion(?:\/.*)?|client(?:\/.*)?|produit\/[^/]+|service\/[^/]+|boutique\/[^/]+|produits|services|boutiques|boutique-pro\/?|boutique-pro-assets(?:\/|\/(?:gestion|index)(?:\.html)?\/?)?)$/;
 const boutiqueSellerPage=path=>/^\/gestion(?:\/|$)/.test(path)||/^\/boutique-pro-assets\/gestion(?:\.html)?\/?$/.test(path);
-const boutiqueRevision="1.6.3";
+const boutiqueRevision="1.7.2";
 async function boutiqueHtml(req,env,url){
  const seller=boutiqueSellerPage(url.pathname);
  const target=new URL(seller?"/boutique-pro-assets/gestion":"/boutique-pro-assets/",url.origin);
@@ -368,7 +368,7 @@ async function boutiqueHtml(req,env,url){
  }
  const html=asset.ok?await asset.text():"";
  const valid=seller?html.includes('id="companyTop"')&&html.includes('id="dashboard"'):html.includes('id="mainNav"')&&html.includes('id="main"');
- if(!valid)return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MEGA BOUTIQUE — chargement</title><h1>MEGA BOUTIQUE : fichier de gestion indisponible</h1><p>Redéployez le dossier public complet de la version 1.6.3, incluant boutique-pro-assets et _worker.js.</p><p><a href="/espace/mes-logiciels">Retour aux logiciels MEGA</a></p></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ if(!valid)return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MEGA BOUTIQUE — chargement</title><h1>MEGA BOUTIQUE : fichier de gestion indisponible</h1><p>Redéployez le dossier public complet de la version 1.7.2, incluant boutique-pro-assets et _worker.js.</p><p><a href="/espace/mes-logiciels">Retour aux logiciels MEGA</a></p></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  const headers=new Headers(asset.headers);
  for(const k of ["Location","Content-Length","Content-Encoding","ETag","Last-Modified","Content-Range"])headers.delete(k);
  headers.set("Content-Type","text/html; charset=utf-8");headers.set("Cache-Control","no-store, max-age=0");headers.set("X-Mega-Boutique-Version",boutiqueRevision);headers.set("X-Mega-Boutique-Page",seller?"gestion":"catalogue");
@@ -470,11 +470,70 @@ const checkModule=(p,m)=>{if(!Object.hasOwn(cat[p]?.modules||{},m))fail("Module 
 const sensitive=(u,p,m)=>{if(p==="sante"&&["consultations","laboratoire"].includes(m)&&u.role!=="admin")fail("Accès médical restreint : compte administrateur local habilité requis",403)};
 const cleanData=(p,m,data)=>{if(!data||typeof data!=="object"||Array.isArray(data))fail("Données invalides");const schema=(cat[p].modules[m].split("|")[1]||"").split(";").filter(Boolean);const out={};for(const item of schema){const [key,type]=item.split(":");let val=data[key];if(type==="number"&&val!==""&&val!=null){val=Number(val);if(!Number.isFinite(val)||Math.abs(val)>1e12)fail("Valeur numérique invalide");}else val=string(String(val??""),4000);if(type?.startsWith("select(")&&val&&!type.slice(7,-1).split(",").includes(val))fail("Option invalide");out[key]=val}return out};
 const pageArgs=url=>[Math.max(1,Math.min(100000,Number(url.searchParams.get("page"))||1)),Math.max(10,Math.min(100,Number(url.searchParams.get("limit"))||25))];
+// Professional password recovery. Issue random single-use code only to the authorized reviewer.
+const recoveryTarget="(x.status='active' AND t.status='active' AND x.role IN ('admin','agent','viewer'))";
+const recoveryScope=u=>u.role==="superadmin"?{sql:"x.role='admin'",args:[]} : {sql:"x.role IN ('agent','viewer') AND x.tenant_id=?",args:[u.tenant_id]};
+async function recoveryLimit(env,key,limit,ttl){
+ const k="recovery:"+await sha(key),n=Number(await env.KV.get(k)||0);
+ if(n>=limit)fail("Trop de tentatives. Réessayez plus tard.",429);
+ await env.KV.put(k,String(n+1),{expirationTtl:ttl});
+}
+async function recoveryPublic(req,env,url,b,method,body){
+ if(method!=="POST"||req.headers.get("Origin")!==url.origin)fail("Origine ou méthode interdite",403);
+ const d=await body(),e=email(d.email),ip=req.headers.get("CF-Connecting-IP")||"local",stamp=now();
+ if(b==="request"){
+  await recoveryLimit(env,"request:ip:"+ip,30,3600);
+  await recoveryLimit(env,"request:email:"+e,5,3600);
+  const x=await first(env,"SELECT x.id FROM users x JOIN tenants t ON t.id=x.tenant_id WHERE x.email=? AND "+recoveryTarget,e);
+  if(x){
+   await env.DB.batch([bind(env,"UPDATE password_recovery SET status='expired',code_hash=NULL WHERE user_id=? AND status IN ('pending','approved') AND expires_at<=?",x.id,stamp),bind(env,"INSERT OR IGNORE INTO password_recovery(id,user_id,requested_at,expires_at) VALUES(?,?,?,?)",uid(),x.id,stamp,stamp+7*86400)]);
+  }
+  return json({ok:true,message:"Si le compte professionnel est éligible, votre demande a été transmise au responsable habilité."});
+ }
+ if(b==="redeem"){
+  await recoveryLimit(env,"redeem:ip:"+ip,30,900);
+  await recoveryLimit(env,"redeem:email:"+e,12,900);
+  passcheck(d.password);if(d.password!==d.confirm)fail("Les mots de passe ne correspondent pas");
+  const code=String(d.code||"").trim().toLowerCase();
+  if(!/^[0-9a-f]{32}$/.test(code))fail("Code invalide ou expiré",400);
+  const hash=await sha(code),nonce=bytes(16),newHash=await password(d.password);
+  // The random consumption marker ties every statement to this single successful claim.
+  const result=await env.DB.batch([
+   bind(env,`UPDATE password_recovery SET status='used',used_at=?,code_hash=NULL,consume_nonce=? WHERE status='approved' AND code_hash=? AND expires_at>? AND EXISTS(SELECT 1 FROM users x JOIN tenants t ON t.id=x.tenant_id JOIN users reviewer ON reviewer.id=password_recovery.reviewed_by WHERE x.id=password_recovery.user_id AND x.email=? AND ${recoveryTarget} AND reviewer.status='active' AND ((x.role='admin' AND reviewer.role='superadmin') OR (x.role IN ('agent','viewer') AND reviewer.role='admin' AND reviewer.tenant_id=x.tenant_id)))`,stamp,nonce,hash,stamp,e),
+   bind(env,"UPDATE users SET password_hash=? WHERE id=(SELECT user_id FROM password_recovery WHERE consume_nonce=? AND status='used')",newHash,nonce),
+   bind(env,"DELETE FROM sessions WHERE user_id=(SELECT user_id FROM password_recovery WHERE consume_nonce=? AND status='used')",nonce),
+   bind(env,"INSERT INTO audit(id,tenant_id,user_id,action,target) SELECT ?,x.tenant_id,x.id,'mot de passe récupéré',r.id FROM password_recovery r JOIN users x ON x.id=r.user_id WHERE r.consume_nonce=? AND r.status='used'",uid(),nonce)
+  ]);
+  if(!result[0].meta.changes)fail("Code invalide ou expiré",400);
+  return json({ok:true},200,{"Set-Cookie":cookie("",0)});
+ }
+ fail("Route inconnue",404);
+}
+async function recoveryManage(req,env,url,u,method,body,id){
+ adminOnly(u);const scope=recoveryScope(u),stamp=now();
+ if(method==="GET"&&!id){
+  return json(await all(env,`SELECT r.id,x.name,x.email,x.role,t.name AS company,r.requested_at,r.reviewed_at,r.expires_at,r.used_at,CASE WHEN r.status IN ('pending','approved') AND r.expires_at<=? THEN 'expired' ELSE r.status END AS status FROM password_recovery r JOIN users x ON x.id=r.user_id JOIN tenants t ON t.id=x.tenant_id WHERE ${scope.sql} ORDER BY (r.status='pending' AND r.expires_at>?) DESC,r.requested_at DESC LIMIT 500`,stamp,...scope.args,stamp));
+ }
+ if(method!=="POST"||req.headers.get("Origin")!==url.origin||!id)fail("Origine ou méthode interdite",403);
+ const d=await body();
+ if(!["approve","refuse","revoke"].includes(d.action))fail("Décision invalide");
+ if(d.action==="approve"&&d.verified!==true)fail("Vérifiez d’abord l’identité et le canal de contact.");
+ const code=d.action==="approve"?bytes(16):null,hash=code?await sha(code):null;
+ const status={approve:"approved",refuse:"refused",revoke:"revoked"}[d.action],from=d.action==="revoke"?"approved":"pending";
+ const result=await env.DB.batch([
+  bind(env,`UPDATE password_recovery SET status=?,reviewed_at=?,reviewed_by=?,code_hash=?,expires_at=? WHERE id=? AND status=? AND expires_at>? AND EXISTS(SELECT 1 FROM users x JOIN tenants t ON t.id=x.tenant_id WHERE x.id=password_recovery.user_id AND ${recoveryTarget} AND ${scope.sql})`,status,stamp,u.id,hash,code?stamp+1800:stamp,id,from,stamp,...scope.args),
+  bind(env,"INSERT INTO audit(id,tenant_id,user_id,action,target) SELECT ?,x.tenant_id,?,?,r.id FROM password_recovery r JOIN users x ON x.id=r.user_id WHERE r.id=? AND r.reviewed_by=? AND r.reviewed_at=? AND r.status=? AND changes()=1",uid(),u.id,"récupération : "+status,id,u.id,stamp,status)
+ ]);
+ if(!result[0].meta.changes)fail("Demande indisponible ou déjà traitée",409);
+ return json(code?{ok:true,code,expires_at:stamp+1800}:{ok:true});
+}
+
 async function api(req,env,url){
 const path=url.pathname.slice(5).split("/").filter(Boolean), method=req.method, [a,b,c]=path;
 if(!env.DB||!env.KV||!env.R2)fail("Liaisons DB / KV / R2 manquantes",503);
 if(!["GET","HEAD"].includes(method)){const origin=req.headers.get("Origin");if(origin&&origin!==url.origin)fail("Origine interdite",403)}
 const body=async()=>{try{return await req.json()}catch{fail("JSON invalide")}};
+if(a==="recovery")return recoveryPublic(req,env,url,b,method,body);
 if(a==="market")return marketApi(req,env,url,path,method,body);
 if(a==="health"&&method==="GET"){await first(env,"SELECT 1 AS ok FROM products LIMIT 1");return json({ok:true,bindings:["DB","KV","R2"]})}
 if(a==="catalog"&&method==="GET"){let rows;try{rows=await env.KV.get("mega:catalog:v1",{type:"json"})}catch{}if(!rows){rows=await all(env,"SELECT * FROM products ORDER BY name");try{await env.KV.put("mega:catalog:v1",JSON.stringify(rows),{expirationTtl:60})}catch{}}return json(rows.filter(x=>x.enabled))}
@@ -492,8 +551,9 @@ const t=uid(),id=uid(),token=bytes(32);
 await env.DB.batch([bind(env,"INSERT INTO tenants(id,name,contact) VALUES(?,?,?)",t,company,contact),bind(env,"INSERT INTO users(id,tenant_id,name,email,password_hash,role) VALUES(?,?,?,?,?,'admin')",id,t,name,e,await password(d.password)),bind(env,"INSERT INTO sessions VALUES(?,?,?)",await sha(token),id,now()+28800),bind(env,"INSERT INTO audit(id,tenant_id,user_id,action,target) VALUES(?,?,?,?,?)",uid(),t,id,"inscription publique",id)]);
 return json({ok:true},201,{"Set-Cookie":cookie(token,28800)})}
 if(a==="public-plans"&&method==="GET")return json(await all(env,"SELECT id,name,price,duration_days FROM plans WHERE status='active' ORDER BY price,name"));
-if(a==="login"&&method==="POST"){const d=await body(), e=email(d.email), ip=req.headers.get("CF-Connecting-IP")||"local",key="login:"+await sha(e+ip);const attempts=Number(await env.KV.get(key)||0);if(attempts>=10)fail("Trop de tentatives, réessayez dans 15 minutes",429);const u=await first(env,"SELECT u.*,t.status AS tenant_status FROM users u LEFT JOIN tenants t ON t.id=u.tenant_id WHERE u.email=?",e);const h=await password(String(d.password||"").slice(0,200),u?.password_hash.split(":")[0]||"00000000000000000000000000000000");if(!u||!eq(h,u.password_hash)||u.status!=="active"||(u.role!=="superadmin"&&u.tenant_status!=="active")){await env.KV.put(key,String(attempts+1),{expirationTtl:900});fail("Identifiants invalides",401)}await env.KV.delete(key);const t=bytes(32);await run(env,"INSERT INTO sessions VALUES(?,?,?)",await sha(t),u.id,now()+28800);await audit(env,u,"connexion",u.id);return json({ok:true},200,{"Set-Cookie":cookie(t,28800)})}
+if(a==="login"&&method==="POST"){const d=await body(), e=email(d.email), ip=req.headers.get("CF-Connecting-IP")||"local",key="login:"+await sha(e+ip);const attempts=Number(await env.KV.get(key)||0);if(attempts>=10)fail("Trop de tentatives, réessayez dans 15 minutes",429);const u=await first(env,"SELECT u.*,t.status AS tenant_status FROM users u LEFT JOIN tenants t ON t.id=u.tenant_id WHERE u.email=?",e);const h=await password(String(d.password||"").slice(0,200),u?.password_hash.split(":")[0]||"00000000000000000000000000000000");if(!u||!eq(h,u.password_hash)||u.status!=="active"||(u.role!=="superadmin"&&u.tenant_status!=="active")){await env.KV.put(key,String(attempts+1),{expirationTtl:900});fail("Identifiants invalides",401)}await env.KV.delete(key);const t=bytes(32);const logged=await run(env,"INSERT INTO sessions SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND status='active'",await sha(t),now()+28800,u.id,u.password_hash);if(!logged.meta.changes)fail("Identifiants invalides",401);await audit(env,u,"connexion",u.id);return json({ok:true},200,{"Set-Cookie":cookie(t,28800)})}
 const u=await auth(req,env);
+if(a==="password-recovery")return recoveryManage(req,env,url,u,method,body,b);
 if(a==="logout"&&method==="POST"){const t=(req.headers.get("Cookie")||"").match(/mega_session=([a-f0-9]+)/)?.[1];await run(env,"DELETE FROM sessions WHERE token_hash=?",await sha(t));return json({ok:true},200,{"Set-Cookie":cookie("",0)})}
 if(a==="me"&&method==="GET")return json(u);
 if(a==="password"&&method==="POST"){const d=await body();passcheck(d.password);const row=await first(env,"SELECT password_hash FROM users WHERE id=?",u.id);if(!eq(await password(String(d.old||"").slice(0,200),row.password_hash.split(":")[0]),row.password_hash))fail("Mot de passe actuel incorrect");await env.DB.batch([bind(env,"UPDATE users SET password_hash=? WHERE id=?",await password(d.password),u.id),bind(env,"DELETE FROM sessions WHERE user_id=?",u.id)]);return json({ok:true},200,{"Set-Cookie":cookie("",0)})}
@@ -516,7 +576,7 @@ if(b==="settings"){superOnly(u);if(method==="GET")return json(await first(env,"S
 if(b==="tenants"){superOnly(u);if(method==="GET")return json(await all(env,"SELECT * FROM tenants ORDER BY created_at DESC"));const d=await body();if(method==="POST"){const id=uid();await run(env,"INSERT INTO tenants(id,name,contact) VALUES(?,?,?)",id,required(d.name,"Entreprise"),string(d.contact));await audit(env,u,"entreprise créée",id,id);return json({id},201)}if(method==="PATCH"){await run(env,"UPDATE tenants SET name=?,contact=?,status=? WHERE id=?",required(d.name,"Nom"),string(d.contact),d.status==="suspended"?"suspended":"active",c);await audit(env,u,"entreprise modifiée",c,c);return json({ok:true})}}
 if(b==="products"){superOnly(u);if(method==="GET")return json(await all(env,"SELECT * FROM products ORDER BY name"));if(method==="PATCH"){const d=await body();await run(env,"UPDATE products SET enabled=? WHERE id=?",d.enabled?1:0,c);await env.KV.delete("mega:catalog:v1");await audit(env,u,"logiciel modifié",c);return json({ok:true})}}
 if(b==="subscriptions"){superOnly(u);if(method==="GET")return json(await all(env,"SELECT s.*,t.name AS tenant_name,p.name AS product_name FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id JOIN products p ON p.id=s.product_id ORDER BY t.name,p.name"));if(method==="POST"){const d=await body();const t=required(d.tenant_id,"Entreprise"),p=required(d.product_id,"Logiciel");if(!cat[p])fail("Logiciel inconnu");if(!await first(env,"SELECT id FROM plans WHERE id=? AND status='active'",d.plan))fail("Formule inconnue ou suspendue");const expiry=string(d.expires);if(expiry&&!/^\d{4}-\d\d-\d\d$/.test(expiry))fail("Date invalide");await run(env,"INSERT INTO subscriptions VALUES(?,?,?,?,?) ON CONFLICT(tenant_id,product_id) DO UPDATE SET plan=excluded.plan,status=excluded.status,expires=excluded.expires",t,p,required(d.plan,"Formule"),d.status==="suspended"?"suspended":"active",expiry||null);await audit(env,u,"abonnement configuré",p,t);return json({ok:true})}}
-if(b==="users"){adminOnly(u);if(method==="GET"){const q="SELECT id,tenant_id,name,email,role,status,created_at FROM users";return json(u.role==="superadmin"?await all(env,q+" ORDER BY created_at DESC"):await all(env,q+" WHERE tenant_id=? ORDER BY created_at DESC",u.tenant_id))}const d=await body();const t=u.role==="superadmin"?required(d.tenant_id,"Entreprise"):u.tenant_id;const role=["admin","agent","viewer"].includes(d.role)?d.role:"viewer";if(method==="POST"){passcheck(d.password);const id=uid();await run(env,"INSERT INTO users(id,tenant_id,name,email,password_hash,role) VALUES(?,?,?,?,?,?)",id,t,required(d.name,"Nom"),email(d.email),await password(d.password),role);await audit(env,u,"utilisateur créé",id,t);return json({id},201)}if(method==="PATCH"){const target=await first(env,"SELECT * FROM users WHERE id=? AND tenant_id=?",c,t);if(!target||target.role==="superadmin"||target.id===u.id)fail("Modification interdite",403);let hash=target.password_hash;if(d.password){passcheck(d.password);hash=await password(d.password)}await env.DB.batch([bind(env,"UPDATE users SET name=?,email=?,role=?,status=?,password_hash=? WHERE id=?",required(d.name,"Nom"),email(d.email),role,d.status==="suspended"?"suspended":"active",hash,c),bind(env,"DELETE FROM sessions WHERE user_id=?",c)]);await audit(env,u,"utilisateur modifié",c,t);return json({ok:true})}}
+if(b==="users"){adminOnly(u);if(method==="GET"){const q="SELECT id,tenant_id,name,email,role,status,created_at FROM users";return json(u.role==="superadmin"?await all(env,q+" ORDER BY created_at DESC"):await all(env,q+" WHERE tenant_id=? ORDER BY created_at DESC",u.tenant_id))}const d=await body();const t=u.role==="superadmin"?required(d.tenant_id,"Entreprise"):u.tenant_id;const role=["admin","agent","viewer"].includes(d.role)?d.role:"viewer";if(method==="POST"){if(u.role==="admin"&&role==="admin")fail("Seul le super administrateur peut créer un administrateur",403);passcheck(d.password);const id=uid();await run(env,"INSERT INTO users(id,tenant_id,name,email,password_hash,role) VALUES(?,?,?,?,?,?)",id,t,required(d.name,"Nom"),email(d.email),await password(d.password),role);await audit(env,u,"utilisateur créé",id,t);return json({id},201)}if(method==="PATCH"){const target=await first(env,"SELECT * FROM users WHERE id=? AND tenant_id=?",c,t);if(!target||target.role==="superadmin"||target.id===u.id||(u.role==="admin"&&(target.role==="admin"||role==="admin")))fail("Modification interdite",403);let hash=target.password_hash;if(d.password){passcheck(d.password);hash=await password(d.password)}await env.DB.batch([bind(env,"UPDATE users SET name=?,email=?,role=?,status=?,password_hash=? WHERE id=?",required(d.name,"Nom"),email(d.email),role,d.status==="suspended"?"suspended":"active",hash,c),bind(env,"DELETE FROM sessions WHERE user_id=?",c)]);await audit(env,u,"utilisateur modifié",c,t);return json({ok:true})}}
 if(b==="audit"){adminOnly(u);return json(u.role==="superadmin"?await all(env,"SELECT * FROM audit ORDER BY created_at DESC LIMIT 500"):await all(env,"SELECT * FROM audit WHERE tenant_id=? ORDER BY created_at DESC LIMIT 500",u.tenant_id))}
 }
 if(a==="subscriptions"&&method==="GET"){return json(u.role==="superadmin"?await all(env,"SELECT s.*,p.name,t.name AS tenant_name FROM subscriptions s JOIN products p ON p.id=s.product_id JOIN tenants t ON t.id=s.tenant_id WHERE s.status='active' AND p.enabled=1 AND t.status='active' AND (s.expires IS NULL OR s.expires>=date('now'))"):await all(env,"SELECT s.*,p.name FROM subscriptions s JOIN products p ON p.id=s.product_id WHERE s.tenant_id=? AND s.status='active' AND p.enabled=1 AND (s.expires IS NULL OR s.expires>=date('now'))",u.tenant_id))}

@@ -7,9 +7,9 @@ const offers=Array.from({length:53},(_,i)=>({id:'offer-'+i,name:'Article '+i,sho
 const state=()=>({version:0,profile:{name:'Client test',phone:'0102030405'},email:'buyer@example.test',delivery:{name:'Client test',phone:'0102030405',location:'Diabo',address:'Saya'},cart:{},favorites:[]});
 async function boot(route,{client=false,list=offers,initial=state()}={}){
  const nodes=new Map(),events=[], errors=[], requests=[], redirects=[];
- let store=structuredClone(initial);
+ let store=structuredClone(initial),buyer=client;
  function node(id=''){
-  let content='',classes=new Set();const n={id,value:'',textContent:'',dataset:{},disabled:false,hidden:false,open:false,style:{},classList:{contains:k=>classes.has(k),toggle(k,v){if(v===undefined)v=!classes.has(k);if(v)classes.add(k);else classes.delete(k);return v},remove:k=>classes.delete(k),add:k=>classes.add(k)},setAttribute(){},removeAttribute(){},getAttribute(){return null},addEventListener(){},scrollIntoView(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},querySelector:q=>get(q),querySelectorAll:q=>q.includes('input')||q.includes('select')?[...nodes.values()].filter(x=>['#search','#category','#shopFilter','#typeFilter','#max','#checkoutName','#checkoutPhone','#commonReception'].includes(x.id)):[],append(){}};
+  let content='',classes=new Set();const n={id,value:'',textContent:'',elements:{email:{value:''},password:{type:'password'},confirm:{type:'password'}},values:{},dataset:{},disabled:false,hidden:false,open:false,style:{},classList:{contains:k=>classes.has(k),toggle(k,v){if(v===undefined)v=!classes.has(k);if(v)classes.add(k);else classes.delete(k);return v},remove:k=>classes.delete(k),add:k=>classes.add(k)},setAttribute(){},removeAttribute(){},getAttribute(){return null},addEventListener(){},scrollIntoView(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},querySelector:q=>get(q),querySelectorAll:q=>q.includes('input')||q.includes('select')?[...nodes.values()].filter(x=>['#search','#category','#shopFilter','#typeFilter','#max','#checkoutName','#checkoutPhone','#commonReception'].includes(x.id)):[],append(){}};
   Object.defineProperty(n,'innerHTML',{get:()=>content,set:v=>{content=v;for(const m of v.matchAll(/\bid="([^"]+)"/g)){const k='#'+m[1];if(!nodes.has(k))nodes.set(k,node(k));}}});
   return n;
  }
@@ -17,9 +17,10 @@ async function boot(route,{client=false,list=offers,initial=state()}={}){
  // Main navigation may contain the logout button in client mode.
  get('#mainNav').querySelector=q=>q==='#clientLogout'&&!get('#mainNav').innerHTML.includes('clientLogout')?null:get(q);
  const doc={querySelector:get,getElementById:id=>get('#'+id),addEventListener:(t,f)=>events.push([t,f]),createElement:()=>node(),body:node()};
- const loc={pathname:route,origin:'https://mega.test',href:'https://mega.test'+route,search:'',assign:p=>redirects.push(p),replace:p=>redirects.push(p),reload(){}};
- const context=vm.createContext({console,document:doc,location:loc,history:{replaceState(){},pushState(){}},URL,encodeURIComponent,decodeURIComponent,structuredClone,setTimeout,clearTimeout,alert:e=>errors.push(String(e)),fetch:async(url,opt)=>{const name=String(url).split('/api/boutique-pro/')[1];requests.push(name);let body,status=200;
-  if(name==='me'){body=client?{role:'CLIENT',csrf:'test'}:{error:'Connexion requise'};status=client?200:401;}
+ const loc={pathname:route,origin:'https://mega.test',href:'https://mega.test'+route,search:'',assign:p=>redirects.push(p),replace:p=>redirects.push(p),reload(){redirects.push('reload:'+route)}};
+ const context=vm.createContext({console,document:doc,location:loc,history:{replaceState(){},pushState(){}},URL,encodeURIComponent,decodeURIComponent,structuredClone,FormData:class{constructor(f){this.f=f}*[Symbol.iterator](){yield*Object.entries(this.f.values||{})}},setTimeout,clearTimeout,alert:e=>errors.push(String(e)),fetch:async(url,opt)=>{const name=String(url).replace(/^\/api\/boutique-pro\//,'').replace(/^\/api\/market\//,'market/');requests.push(name);let body,status=200;
+  if(name==='me'){body=buyer?{role:'CLIENT',csrf:'test'}:{error:'Connexion requise'};status=buyer?200:401;}
+  else if(name==='market/login'||name==='market/register'){const d=JSON.parse(opt.body);if(d.email==='bad@example.test'){status=401;body={error:'Identifiants acheteur invalides'}}else{buyer=true;body={ok:true};if(name==='market/register')assert.equal(d.accept,true)}}
   else if(name==='catalog')body=list;
   else if(name==='client/state')body=store;
   else if(name==='client/delivery-options')body={};
@@ -38,21 +39,32 @@ async function boot(route,{client=false,list=offers,initial=state()}={}){
  assert.deepEqual(errors,[]);
  assert.ok(!get('#main').innerHTML.includes('role="alert">shuffleCatalog'));
  assert.ok(!get('#main').innerHTML.startsWith('<p role="alert">'),get('#main').innerHTML);
- return {get,requests,redirects,errors,state:()=>store,async action(dataset){const b={dataset,disabled:false,classList:{contains:()=>false},textContent:''};const fn=events.filter(x=>x[0]==='click').at(-1)[1];await fn({target:{closest:()=>b},preventDefault(){}});assert.deepEqual(errors,[]);return b}};
+ return {get,requests,redirects,errors,state:()=>store,clickLink(href){const a={href:'https://mega.test'+href};let intercepted=false;events.filter(x=>x[0]==='click')[0][1]({target:{closest:()=>a},button:0,preventDefault(){intercepted=true}});return intercepted},async submit(values){const f=get('#buyerAuthForm');f.values=values;await f.onsubmit({preventDefault(){}})},async action(dataset){const b={dataset,disabled:false,classList:{contains:()=>false},textContent:''};const fn=events.filter(x=>x[0]==='click').at(-1)[1];await fn({target:{closest:()=>b},preventDefault(){}});assert.deepEqual(errors,[]);return b}};
 }
 (async()=>{
  let d=await boot('/boutique-pro');
+ assert.ok(!html.includes('Mes logiciels MEGA'));assert.ok(d.clickLink('/client/connexion'));assert.equal(d.get('#authModal').open,true);assert.ok(!d.clickLink('/connexion?retour=%2Fapps%2Fboutique%2Ftableau-de-bord'));assert.match(d.get('#authBody').innerHTML,/data-buyer-password/);
+ d=await boot('/client/inscription');assert.equal(d.get('#authModal').open,true);assert.match(d.get('#authBody').innerHTML,/Créer un compte client/);await d.submit({name:'Client',phone:'0102030405',email:'new@example.test',password:'test-password-123',confirm:'different',accept:'on'});assert.match(d.get('#buyer-auth-error').textContent,/correspondent pas/);assert.ok(!d.requests.includes('market/register'));await d.submit({name:'Client',phone:'0102030405',email:'new@example.test',password:'test-password-123',confirm:'test-password-123',accept:'on'});assert.ok(d.requests.includes('market/register'));assert.equal(d.redirects[0],'/boutique-pro');
+ d=await boot('/client/panier');assert.equal(d.get('#authModal').open,true);await d.submit({email:'buyer@example.test',password:'test-password-123'});assert.equal(d.redirects.length,0);assert.equal(d.get('#authModal').open,false);assert.match(d.get('#mainNav').innerHTML,/id="clientLogout"/);assert.match(d.get('#main').innerHTML,/Votre panier est vide/);
+ d=await boot('/boutique-pro',{client:true});
+ assert.equal((d.get('#mainNav').innerHTML.match(/class="buyer-nav-item/g)||[]).length,8);
+ assert.ok(!d.get('#mainNav').innerHTML.includes('Achats antérieurs'));
+ assert.ok(!d.get('#mainNav').innerHTML.includes('Logiciels'));
+ assert.ok(!d.get('#mainNav').innerHTML.includes('/client/connexion'));
+ assert.ok(d.get('#mainNav').innerHTML.includes('aria-label="Mon panier (0)"'));
+ assert.ok(d.get('#mainNav').classList.contains('buyer-connected-nav'));
+ d=await boot('/boutique-pro');
  const ids=()=>[...d.get('#items').innerHTML.matchAll(/data-add-cart="([^"]+)"/g)].map(x=>x[1]);
  const page1=ids();assert.equal(page1.length,24);d.get('#next').onclick();const page2=ids();assert.equal(page2.length,24);d.get('#next').onclick();const page3=ids();assert.equal(page3.length,5);assert.equal(new Set([...page1,...page2,...page3]).size,53);
  d.get('#prev').onclick();assert.deepEqual(ids(),page2);
  d.get('#search').value='Article 52';d.get('#search').oninput();assert.deepEqual(ids(),['offer-52']);d.get('#resetFilters').onclick();assert.equal(ids().length,24);
  d=await boot('/boutique/boutique-b');assert.ok(d.get('#items').innerHTML.includes('Boutique B'));assert.ok(!d.get('#items').innerHTML.includes('Boutique A'));
  d=await boot('/services');assert.ok(d.get('#items').innerHTML.includes('Article 52'));assert.equal((d.get('#items').innerHTML.match(/data-add-cart=/g)||[]).length,1);
- d=await boot('/produit/offer-1');assert.match(d.get('#main').innerHTML,/detail-title">Article 1</);assert.match(d.get('#main').innerHTML,/href="\/boutique\/boutique-b"/);await d.action({addCart:'offer-1'});assert.equal(d.redirects[0],'/commerce/connexion?retour_achat=%2Fproduit%2Foffer-1');
+ d=await boot('/produit/offer-1');assert.match(d.get('#main').innerHTML,/detail-title">Article 1</);assert.match(d.get('#main').innerHTML,/href="\/boutique\/boutique-b"/);await d.action({addCart:'offer-1'});assert.equal(d.get('#authModal').open,true);assert.equal(d.redirects.length,0);assert.match(d.get('#authBody').innerHTML,/Se connecter/);await d.submit({email:'bad@example.test',password:'bad'});assert.match(d.get('#buyer-auth-error').textContent,/Identifiants acheteur invalides/);assert.equal(d.redirects.length,0);await d.submit({email:'buyer@example.test',password:'test-password-123'});assert.equal(d.redirects.length,0);assert.equal(d.get('#authModal').open,false);assert.match(d.get('#mainNav').innerHTML,/id="clientLogout"/);assert.match(d.get('#main').innerHTML,/detail-title">Article 1/);assert.ok(d.requests.includes('market/login'));
  d=await boot('/service/offer-52',{client:true});assert.match(d.get('#main').innerHTML,/Commander ce service/);await d.action({addCart:'offer-52'});await d.action({favorite:'offer-52'});assert.equal(d.state().cart['offer-52'],1);assert.deepEqual(d.state().favorites,['offer-52']);
  const saved=d.state();d=await boot('/client/panier',{client:true,initial:saved});assert.match(d.get('#main').innerHTML,/Article 52/);assert.match(d.get('#main').innerHTML,/Total des services/);await d.action({cartRemove:'offer-52'});assert.match(d.get('#main').innerHTML,/Votre panier est vide/);
  d=await boot('/client/favoris',{client:true,initial:saved});assert.match(d.get('#main').innerHTML,/href="\/service\/offer-52"/);
  d=await boot('/produit/missing');assert.match(d.get('#main').innerHTML,/Article indisponible/);
  d=await boot('/boutique-pro',{list:[]});assert.match(d.get('#items').innerHTML,/Aucune offre trouvée/);
- console.log('OK V1.6.3 : vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).');
+ console.log('OK V1.7.2 : menu acheteur immédiat, huit boutons, popup connexion/inscription, retour à la fiche, accès professionnel distinct, vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -9,6 +9,7 @@ db.exec(readFileSync(new URL('../migrations/0004_marketplace.sql',import.meta.ur
 db.exec(readFileSync(new URL('../migrations/0005_buyer_account.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('../migrations/0006_boutique_pro.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('../migrations/0007_boutique_integrale.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL("../migrations/0008_password_recovery.sql",import.meta.url),"utf8"));
 const DB={prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:db.prepare(sql).run(...args)})}}}},async batch(items){db.exec('BEGIN');try{const res=[];for(const item of items)res.push(await item.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
 const m=new Map(),kv={get:async(k,o)=>o?.type==='json'?JSON.parse(m.get(k)||'null'):m.get(k)||null,put:async(k,v)=>m.set(k,v),delete:async k=>m.delete(k)};
 const store=new Map(), R2={put:async(k,v)=>store.set(k,await new Response(v).arrayBuffer()),get:async k=>store.has(k)?{body:store.get(k)}:null,delete:async k=>store.delete(k)};
@@ -290,7 +291,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.6.3");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.2");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
  for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test","/service/test","/boutique/test","/boutiques","/produits","/services"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
@@ -333,4 +334,81 @@ if(process.env.MEGA_BROWSER_TEST==="1"){
   await context.clearCookies();await context.addCookies([{name:"mega_buyer",value:buyer2.split("=")[1],url:base}]);await page.goto(base+"/boutique-pro");await page.getByText("Article A",{exact:true}).first().waitFor();await page.goto(base+"/client/commandes");await page.getByText("Mes commandes",{exact:true}).first().waitFor();await page.screenshot({path:"/tmp/mega-v16-client.png",fullPage:true});assert.deepEqual(errors,[]);
   console.log("OK V1.6 navigateur Chromium : accès depuis ERP, tableau de bord, produits, 12 pages boutique, catalogue et commandes acheteur.");
  }finally{if(browser)await browser.close();await new Promise(ok=>server.close(ok))}
+}
+// V1.7: real password recovery, authorization, single-use token and session revocation.
+{
+ const initialPassword="test-password-123", newPassword="recovered-password-2026";
+ cookie=acookie;
+ const agent=(await req("admin/users","POST",{name:"Agent A",email:"agent-a@example.test",role:"agent",password:initialPassword},201)).id;
+ await req("admin/users","POST",{name:"Peer admin",email:"peer-a@example.test",role:"admin",password:initialPassword},403);
+ await req("admin/users/"+agent,"PATCH",{name:"Agent A",email:"agent-a@example.test",role:"admin",password:initialPassword},403);
+ cookie=bSeller;
+ const agentB=(await req("admin/users","POST",{name:"Agent B",email:"agent-b@example.test",role:"viewer",password:initialPassword},201)).id;
+ cookie="";await req("login","POST",{email:"agent-a@example.test",password:initialPassword});const oldAgentCookie=cookie;
+ await req("password-recovery","GET",undefined,403);
+ const generic=await req("recovery/request","POST",{email:"agent-a@example.test"});
+ const unknown=await req("recovery/request","POST",{email:"unknown@example.test"});assert.deepEqual(generic,unknown);
+ await req("recovery/request","POST",{email:"agent-a@example.test"}); // no duplicate active demand
+ await req("recovery/request","POST",{email:"a@example.com"});
+ await req("recovery/request","POST",{email:"agent-b@example.test"});
+ await req("recovery/request","POST",{email:"root@example.com"}); // root not self-recoverable
+ cookie=acookie;const own=await req("password-recovery");assert.equal(own.length,1);assert.equal(own[0].email,"agent-a@example.test");
+ const demand=own[0].id;assert.ok(!("code_hash" in own[0]));
+ cookie=bSeller;const other=await req("password-recovery");assert.equal(other.length,1);assert.equal(other[0].email,"agent-b@example.test");
+ await req("password-recovery/"+demand,"POST",{action:"approve",verified:true},409);
+ cookie=root;const top=await req("password-recovery");assert.equal(top.length,1);assert.equal(top[0].email,"a@example.com");
+ await req("password-recovery/"+demand,"POST",{action:"approve",verified:true},409);
+ cookie=acookie;await req("password-recovery/"+top[0].id,"POST",{action:"approve",verified:true},409);
+ await req("password-recovery/"+demand,"POST",{action:"approve",verified:false},400);
+ const issued=await req("password-recovery/"+demand,"POST",{action:"approve",verified:true});assert.match(issued.code,/^[a-f0-9]{32}$/);
+ assert.ok(issued.expires_at>Math.floor(Date.now()/1000));
+ const stored=db.prepare("SELECT * FROM password_recovery WHERE id=?").get(demand);assert.notEqual(stored.code_hash,issued.code);assert.equal(stored.code_hash.length,64);
+ await req("password-recovery/"+demand,"POST",{action:"approve",verified:true},409);
+ assert.ok(!(JSON.stringify(await req("password-recovery"))).includes(issued.code));
+ cookie="";await req("recovery/redeem","POST",{email:"agent-b@example.test",code:issued.code,password:newPassword,confirm:newPassword},400);
+ await req("recovery/redeem","POST",{email:"agent-a@example.test",code:issued.code,password:newPassword,confirm:"wrong"},400);
+ await req("recovery/redeem","POST",{email:"agent-a@example.test",code:issued.code,password:newPassword,confirm:newPassword});
+ await req("recovery/redeem","POST",{email:"agent-a@example.test",code:issued.code,password:newPassword,confirm:newPassword},400);
+ cookie=oldAgentCookie;await req("me","GET",undefined,401);
+ cookie="";await req("login","POST",{email:"agent-a@example.test",password:initialPassword},401);
+ await req("login","POST",{email:"agent-a@example.test",password:newPassword});
+ assert.equal((await req("me")).id,agent);
+ cookie=root;const adminCode=await req("password-recovery/"+top[0].id,"POST",{action:"approve",verified:true});assert.match(adminCode.code,/^[0-9a-f]{32}$/);
+ cookie="";await req("recovery/redeem","POST",{email:"a@example.com",code:adminCode.code,password:newPassword,confirm:newPassword});
+ cookie=acookie;await req("me","GET",undefined,401);
+ cookie="";await req("login","POST",{email:"a@example.com",password:newPassword});assert.equal((await req("me")).role,"admin");
+ const newAdmin=cookie;
+ cookie=bSeller;const refused=other[0].id;await req("password-recovery/"+refused,"POST",{action:"refuse"});assert.equal((await req("password-recovery"))[0].status,"refused");
+ cookie="";await req("recovery/request","POST",{email:"agent-b@example.test"});
+ cookie=bSeller;const second=(await req("password-recovery")).find(x=>x.status==="pending");const expired=await req("password-recovery/"+second.id,"POST",{action:"approve",verified:true});
+ db.prepare("UPDATE password_recovery SET expires_at=0 WHERE id=?").run(second.id);
+ cookie="";await req("recovery/redeem","POST",{email:"agent-b@example.test",code:expired.code,password:newPassword,confirm:newPassword},400);
+ await req("recovery/request","POST",{email:"agent-b@example.test"});
+ cookie=bSeller;const third=(await req("password-recovery")).find(x=>x.status==="pending");const revoked=await req("password-recovery/"+third.id,"POST",{action:"approve",verified:true});await req("password-recovery/"+third.id,"POST",{action:"revoke"});
+ cookie="";await req("recovery/redeem","POST",{email:"agent-b@example.test",code:revoked.code,password:newPassword,confirm:newPassword},400);
+ await req("recovery/request","POST",{email:"agent-b@example.test"});
+ cookie=bSeller;const fourth=(await req("password-recovery")).find(x=>x.status==="pending");const invalidated=await req("password-recovery/"+fourth.id,"POST",{action:"approve",verified:true});
+ await req("admin/users/"+agentB,"PATCH",{name:"Agent B",email:"agent-b@example.test",role:"viewer",status:"active",password:"other-password-2026"});
+ cookie="";await req("recovery/redeem","POST",{email:"agent-b@example.test",code:invalidated.code,password:newPassword,confirm:newPassword},400);
+ cookie=newAdmin;assert.equal((await req("password-recovery")).find(x=>x.id===demand).status,"used");
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM audit WHERE action='mot de passe récupéré'").get().n,2);
+ assert.ok(db.prepare("SELECT COUNT(*) n FROM audit WHERE action='récupération : approved'").get().n>=5);
+ console.log("OK V1.7: récupération réelle administrateur/utilisateur, permissions et entreprises isolées, demandes génériques/dédupliquées, code haché, expiration/refus/révocation, usage unique, ancien mot de passe et sessions invalidés, audit.");
+}
+// V1.7.1 buyer popup uses market identity only, never professional authentication.
+{
+ cookie="";
+ await req("market/login","POST",{email:"root@example.com",password:"test-password-123"},401);
+ await req("market/login","POST",{email:"a@example.com",password:"recovered-password-2026"},401);
+ assert.equal(cookie,"");
+ await req("market/register","POST",{name:"Client popup",phone:"0102030405",email:"popup-client@example.test",password:"popup-password-123",confirm:"popup-password-123",accept:true},201);
+ const popupBuyerCookie=cookie;assert.match(cookie,/^mega_buyer=/);
+ assert.equal((await req("market/me")).email,"popup-client@example.test");
+ await req("me","GET",undefined,401); // no professional session from buyer signup
+ proSeller=false;assert.equal((await pro("me")).role,"CLIENT");
+ cookie="";await req("market/login","POST",{email:"popup-client@example.test",password:"popup-password-123"});assert.match(cookie,/^mega_buyer=/);
+ assert.equal((await req("market/me")).email,"popup-client@example.test");
+ assert.notEqual(cookie,popupBuyerCookie);
+ await req("me","GET",undefined,401);
+ console.log("OK V1.7.1: inscription/connexion acheteur réelles, cookie acheteur distinct, identifiants professionnels refusés et portail professionnel protégé.");
 }

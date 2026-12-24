@@ -357,3 +357,9 @@ API privées : `GET/POST /api/market/seller/payment-settings`, `GET /api/market/
 - /produit/:id, /service/:id, /boutique/:id : fiches publiques.
 - /api/boutique-pro/ : API intégrée, rôle et abonnement MEGA contrôlés côté serveur. Aucun endpoint Super Admin de gestion des commandes.
 - /apps/boutique/commandes-web?ancien=1 : anciennes commandes V1.5 ; /commerce/commandes : historique acheteur V1.5.
+
+## V1.7 — Récupération professionnelle
+- /mot-de-passe-oublie ; /reinitialiser-mot-de-passe
+- /superadmin/demandes-mot-de-passe ; /espace/demandes-mot-de-passe
+- POST /api/recovery/request et /api/recovery/redeem
+- GET /api/password-recovery ; POST /api/password-recovery/:id (responsable autorisé uniquement)

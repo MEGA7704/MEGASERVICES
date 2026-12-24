@@ -1,7 +1,7 @@
 /* Routes françaises, indépendantes de l'état de navigation. */
 (function(root){
-const customer={workspace:"mes-logiciels",marketplace:"catalogue", "my-subscriptions":"abonnements","my-payments":"paiements",profile:"profil",users:"utilisateurs",audit:"journal"};
-const admin={overview:"tableau-de-bord",tenants:"entreprises",products:"logiciels",subscriptions:"abonnements",requests:"demandes-abonnement",plans:"formules-tarifs",payments:"paiements",settings:"parametres",users:"utilisateurs",audit:"journal",workspace:"espaces-logiciels","market-admin":"espace-commercial"};
+const customer={workspace:"mes-logiciels",marketplace:"catalogue", "my-subscriptions":"abonnements","my-payments":"paiements",profile:"profil",users:"utilisateurs","password-recovery":"demandes-mot-de-passe",audit:"journal"};
+const admin={overview:"tableau-de-bord",tenants:"entreprises",products:"logiciels",subscriptions:"abonnements",requests:"demandes-abonnement",plans:"formules-tarifs",payments:"paiements",settings:"parametres",users:"utilisateurs","password-recovery":"demandes-mot-de-passe",audit:"journal",workspace:"espaces-logiciels","market-admin":"espace-commercial"};
 const actions={add:"ajouter",edit:"modifier",detail:"fiche",adminadd:"ajouter",adminedit:"modifier",accountstatus:"statut",reverse:"contre-passer",receipt:"recu","request-review":"traiter",subscribe:"souscrire","profile-edit":"modifier-profil",password:"mot-de-passe",trial:"essai","cancel-request":"annuler-demande","cancel-sub":"resilier",toggle:"modifier-statut"};
 const key=(o,v)=>Object.keys(o).find(k=>o[k]===v);
 const clean=s=>String(s??"").replace(/_/g,"-");
@@ -17,6 +17,7 @@ function parse(href,catalog){
  let u;try{u=new URL(href,"https://mega.local")}catch{return {kind:"missing"}};let p;try{p=u.pathname.split("/").filter(Boolean).map(decodeURIComponent)}catch{return {kind:"missing"}}
  const q=u.searchParams, slug=q.get("action")||"",out={page:positive(q.get("page"),1,100000),limit:[10,25,50,100].includes(Number(q.get("limite")))?Number(q.get("limite")):25,tenant:q.get("entreprise")||"",action:slug,id:q.get("id")||"",returnTo:safeReturn(q.get("retour"))};
  if(!p.length||(p.length===1&&p[0]==="accueil"))return {...out,kind:"home"};
+ if(p.length===1&&["mot-de-passe-oublie","reinitialiser-mot-de-passe"].includes(p[0]))return {...out,kind:p[0]==="mot-de-passe-oublie"?"recovery":"redeem"};
  if(p.length===1&&["connexion","inscription","initialisation"].includes(p[0]))return {...out,kind:{connexion:"login",inscription:"register",initialisation:"setup"}[p[0]]};
  if(["gestion","boutique-pro-assets","boutique-pro","client","produit","service","boutique","produits","services"].includes(p[0]))return {...out,kind:"boutique-fallback"};
  if(p[0]==="commerce"){if(p.length===1)return {...out,kind:"market",marketView:"catalog"};if(p.length===2&&["panier","connexion","inscription","commandes","favoris","historique","coordonnees-livraison","parametres"].includes(p[1]))return {...out,kind:"market",marketView:p[1]};if(p.length===3&&["produit","boutique","commande"].includes(p[1]))return {...out,kind:"market",marketView:p[1],marketId:p[2]};return {...out,kind:"missing"}}

@@ -49,4 +49,25 @@ main:has(#quickCategories) .catalog-head h1{font-size:clamp(24px,2vw,32px);margi
 .site-header .brand-logo{width:48px;height:48px;flex:none}
 .site-header .brand small{text-align:left}
 @media(max-width:600px){.site-header .brand-logo{width:40px;height:40px}}
-</style><link rel="stylesheet" href="/boutique-pro-assets/assets/admin-ui.css"><link rel="stylesheet" href="/boutique-pro-assets/assets/catalog-ui.css"><header class="site-header"><a class="brand" href="/boutique-pro" aria-label="MEGA BOUTIQUE, accueil"><span class="brand-copy"><img class="brand-logo" src="/icon.svg" alt=""><span><strong>MEGA BOUTIQUE</strong><small>Votre marché en ligne</small></span></span></a><button id="menuToggle" class="menu-toggle" type="button" aria-controls="mainNav" aria-expanded="false">☰ Menu</button><nav id="mainNav" aria-label="Navigation principale"><a class="home-link" href="/boutique-pro">Accueil</a><a class="nav-shop" href="/client/connexion">Connexion</a><a href="/espace/mes-logiciels">Mes logiciels MEGA</a><a href="/connexion?retour=%2Fapps%2Fboutique%2Ftableau-de-bord">Gérer ma boutique</a></nav></header><main id="main"></main><dialog id="authModal" aria-label="Accès à votre compte"><button type="button" class="auth-close" aria-label="Fermer">×</button><div id="authBody"></div></dialog><footer>MEGA BOUTIQUE — Une solution numérique développée par MEGA SERVICES SARL U.</footer><script type="module" src="/boutique-pro-assets/app.js?v=1.6.3"></script></html>
+/* Buyer-only popup: compact desktop, single-column on phones. */
+.buyer-auth-shell .auth-intro{padding:38px;gap:0;min-height:470px;justify-content:center}
+.buyer-auth-logo{display:block;margin:18px 0 23px;border-radius:14px;background:#fff;padding:4px}
+.buyer-auth-shell .auth-intro h2{font-size:clamp(27px,3vw,37px);line-height:1.15;letter-spacing:-.8px;margin:13px 0 16px}
+.buyer-auth-shell .buyer-return{padding:0;background:transparent;color:#dce8ff;margin:0;font-weight:500}
+.buyer-auth-shell .auth-content{padding:43px 43px 33px}
+.buyer-auth-shell .auth-content h2{font-size:29px}
+.buyer-auth-shell .auth-tabs{margin-bottom:18px;gap:4px}
+.buyer-auth-shell .auth-tabs button{flex:1;min-width:0;color:#52647c;background:transparent;font-size:13px;font-weight:700;padding:10px 7px;border-radius:7px}
+.buyer-auth-shell .auth-tabs button[aria-pressed="true"]{background:white;color:#1557d6;box-shadow:0 2px 7px #081b3a12}
+.buyer-auth-shell .auth-form{display:grid;gap:6px}
+.buyer-auth-shell .auth-form input{margin:0 0 7px;min-height:44px}
+.buyer-auth-shell .password-wrap input{padding-right:95px}
+.buyer-auth-shell .password-wrap button{top:4px;right:4px;border-radius:7px;background:#edf3fc;padding:8px 10px;min-width:75px}
+.buyer-auth-shell .auth-switch{margin:17px 0 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px}
+.buyer-auth-shell .buyer-switch{background:transparent;color:#1557d6;padding:4px 6px;font-weight:700;font-size:13px}
+.buyer-auth-shell .buyer-accept{display:flex;align-items:flex-start;gap:8px;font-weight:500;margin:4px 0;line-height:1.4}
+.buyer-auth-shell .buyer-accept input{width:17px;height:17px;min-height:0;margin:2px 0 0;flex:none}
+.buyer-auth-error:empty{display:none}
+.buyer-auth-error{color:#a82b2b;background:#fff1f1;padding:10px;border-radius:8px;font-size:13px;margin:3px 0}
+@media(max-width:700px){.buyer-auth-shell .auth-intro{padding:20px 54px 20px 22px;min-height:0}.buyer-auth-shell .buyer-auth-logo,.buyer-auth-shell .auth-benefits,.buyer-auth-shell .auth-intro small,.buyer-auth-shell .auth-intro p{display:none}.buyer-auth-shell .auth-intro h2{font-size:22px;margin:7px 0 0}.buyer-auth-shell .buyer-return{margin-bottom:11px}.buyer-auth-shell .auth-content{padding:22px}.buyer-auth-shell .auth-content h2{font-size:25px}}
+</style><link rel="stylesheet" href="/boutique-pro-assets/assets/admin-ui.css"><link rel="stylesheet" href="/boutique-pro-assets/assets/catalog-ui.css"><link rel="stylesheet" href="/buyer-nav.css?v=1.7.2"><header class="site-header"><a class="brand" href="/boutique-pro" aria-label="MEGA BOUTIQUE, accueil"><span class="brand-copy"><img class="brand-logo" src="/icon.svg" alt=""><span><strong>MEGA BOUTIQUE</strong><small>Votre marché en ligne</small></span></span></a><button id="menuToggle" class="menu-toggle" type="button" aria-controls="mainNav" aria-expanded="false">☰ Menu</button><nav id="mainNav" aria-label="Navigation principale"><a class="home-link" href="/boutique-pro">Accueil</a><a class="nav-shop" href="/client/connexion">Connexion</a><a href="/connexion?retour=%2Fapps%2Fboutique%2Ftableau-de-bord">Gérer ma boutique</a></nav></header><main id="main"></main><dialog id="authModal" aria-label="Connexion et inscription acheteur"><button type="button" class="auth-close" aria-label="Fermer">×</button><div id="authBody"></div></dialog><footer>MEGA BOUTIQUE — Une solution numérique développée par MEGA SERVICES SARL U.</footer><script type="module" src="/boutique-pro-assets/app.js?v=1.7.2"></script></html>

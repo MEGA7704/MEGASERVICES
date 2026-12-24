@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.6.3 — Correction du catalogue public
+# MEGA SERVICES ERP — V1.7.2 — Menu client connecté
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,35 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.2 — Menu du client connecté
+Dès la réussite de la connexion acheteur, le menu est remplacé dans la page par les huit actions : Accueil, Mon panier (compteur), Mes commandes, Mes favoris, Mon historique d’achats, Mes coordonnées de livraison, Paramètres, Déconnexion. Le nom du client, Connexion, Créer un compte et le bouton Logiciels ne figurent pas dans le menu connecté. La barre commune est une grille d'une seule ligne ; sur les écrans moyens les libellés sont courts et sur téléphone les actions utilisent des icônes étiquetées. Les anciennes pages /commerce/ conservent leurs données et destinations historiques, mais adoptent la même présentation ; les liens historiques sont également accessibles dans les rubriques correspondantes du nouvel espace /client/. Les menus professionnels ne sont pas modifiés.
+Déployer le dossier public complet, aucune nouvelle migration SQL si 0008 est déjà en place. Catalogue : https://megaservices.pages.dev/boutique-pro?v=1.7.2. Tests de rendu DOM simulé et API SQLite réussis, sans contrôle visuel dans un navigateur réel ni déploiement distant.
+
+## V1.7.1 — Accès acheteur sur le catalogue public
+Le menu public MEGA BOUTIQUE ne contient plus « Mes logiciels MEGA ». « Connexion » ouvre un dialogue natif (popup) proposant connexion et création d'un compte acheteur. L'inscription et la connexion utilisent exclusivement les API existantes /api/market/register et /api/market/login, avec le cookie acheteur distinct ; aucun accès professionnel n'est créé. Le dialogue dispose d'une fermeture, de l'affichage/masquage du mot de passe et d'erreurs intégrées. Après connexion, la page produit, le catalogue ou l'espace client initial est rechargé. Le lien « Gérer ma boutique » conserve sa destination professionnelle. Les liens ERP sont conservés dans les espaces de gestion.
+Déployer le dossier public complet. Aucune migration nouvelle si 0008 est déjà appliquée. Catalogue : https://megaservices.pages.dev/boutique-pro?v=1.7.1. Les tests d'API SQLite et de rendu DOM simulé sont réussis ; le rendu en navigateur réel et le déploiement restent à vérifier. Aucun circuit de récupération de mot de passe acheteur n'est ajouté ; le circuit professionnel V1.7.0 reste inchangé.
+
+## V1.7.0 — Connexion professionnelle et mot de passe oublié
+
+La page /connexion est remaniée en bleu et blanc, avec formulaire responsive, libellés, boutons alignés et commande Afficher/Masquer. Les formulaires professionnels et les champs de mot de passe du portail utilisent la même commande. La destination initiale du logiciel est conservée après connexion ou récupération.
+
+### Installation
+1. Sauvegarder la base D1.
+2. Si 0001 à 0007 sont déjà appliquées, exécuter **uniquement migrations/0008_password_recovery.sql** dans la console D1 (copier le SQL, pas le nom du fichier). Aucune table existante n'est supprimée. La migration crée une table, deux index et un déclencheur. « Cette requête n'a renvoyé aucune donnée » sans erreur est normal.
+3. Vérifier avec : `SELECT name FROM sqlite_master WHERE name IN ('password_recovery','password_recovery_open','password_recovery_status','password_recovery_identity_change');` — quatre lignes attendues.
+4. Déployer le dossier public complet. Garder les trois bindings existants. Aucun secret supplémentaire ni service d'envoi nécessaire.
+5. Accéder à /connexion?v=1.7.0.
+
+### Fonctionnement réel
+- Demande depuis /mot-de-passe-oublie, avec l'adresse professionnelle. Réponse générique pour ne pas révéler l'existence d'un compte. Demande en attente pendant 7 jours maximum.
+- Super Admin : /superadmin/demandes-mot-de-passe, demandes des administrateurs.
+- Administrateur : /espace/demandes-mot-de-passe, demandes des agents et utilisateurs en lecture seule de sa propre entreprise. L'administration locale ne peut plus créer, modifier ni promouvoir un autre administrateur ; ces opérations relèvent du Super Admin.
+- Le responsable vérifie l'identité via un canal déjà connu, coche la confirmation et génère un code aléatoire de 32 caractères, affiché une seule fois et valable 30 minutes. Il le transmet hors plateforme au demandeur vérifié. Les codes sont hachés côté D1. Aucun envoi SMS, e-mail ni WhatsApp automatique n'est configuré.
+- Le demandeur ouvre /reinitialiser-mot-de-passe, saisit son adresse, le code et un nouveau mot de passe (12 caractères minimum). La consommation du code, le changement de mot de passe, la suppression des sessions précédentes et la journalisation sont regroupés dans une transaction D1. Un code utilisé, expiré, refusé ou révoqué ne peut pas servir. Un changement d'identité ou de mot de passe invalide les demandes ouvertes.
+- Le Super Admin lui-même et les acheteurs du marché ne sont pas concernés par ce circuit professionnel ; récupération du Super Admin via procédure d'exploitation distincte, non ajoutée ici.
+
+Tests : `node tests/routes.cjs`, `node tests/smoke.mjs`, `node tests/auth-render.cjs`, `node tests/boutique-render.cjs`, `node --experimental-vm-modules tests/catalogue-render.cjs`. Les API sont testées avec SQLite et les interfaces avec DOM simulé. Le navigateur Chromium réel n'est pas installé dans cet environnement et le déploiement Cloudflare n'a pas été effectué.
 
 ## Correctif V1.6.3 — Catalogue public
 

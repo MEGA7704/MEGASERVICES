@@ -32,3 +32,56 @@ a.btn:focus-visible{outline:3px solid #78aaf4;outline-offset:2px}
 .order-payment{margin-top:14px;padding:14px;background:#f5f8fe;border:1px solid #dae6f7;border-radius:10px}.order-payment p{margin:6px 0}.payment-details summary{cursor:pointer;font-weight:700;color:#1758ce;padding:8px 0}.order-notify{margin-top:12px}.order-notify button:disabled{opacity:.45;cursor:default}
 @media(max-width:700px){.boutique-nav{justify-content:flex-start;padding:8px;gap:3px}.boutique-nav a,.boutique-nav summary,.boutique-nav button{padding:9px;font-size:12px}.boutique-nav-group>div{min-width:160px}.boutique-shell .bar .brand{max-width:45%}}
 @media print{.boutique-nav{display:none!important}}
+
+/* V1.7 — professional authentication and credential recovery */
+.auth-top{height:auto;min-height:76px;padding:16px clamp(16px,5vw,76px);background:#fff}
+.auth-top .row{justify-content:flex-end}
+.auth-top .btn{padding:10px 16px}
+.auth-main{min-height:calc(100vh - 145px);display:grid;place-items:center;padding:clamp(22px,5vw,70px) 20px;background:radial-gradient(ellipse at 20% 20%,#e3edfc 0,transparent 53%),#f4f7fc}
+.auth-layout{display:grid;grid-template-columns:minmax(290px,.85fr) minmax(350px,1fr);width:min(100%,980px);overflow:hidden;background:#fff;border:1px solid #dfe7f3;border-radius:20px;box-shadow:0 20px 64px #18375616}
+.auth-brand-panel{display:flex;flex-direction:column;justify-content:space-between;gap:35px;background:linear-gradient(150deg,#112c52,#164d91);padding:clamp(30px,4vw,52px);color:#fff}
+.auth-brand-panel>img{background:#fff;border-radius:14px;width:64px;height:64px;padding:5px}
+.auth-kicker{font-weight:700;color:#bcd8ff;font-size:12px;letter-spacing:1.2px;margin-bottom:14px}
+.auth-brand-panel h2{font-size:clamp(26px,3vw,38px);letter-spacing:-.7px;line-height:1.14;margin-bottom:16px}
+.auth-brand-panel p:not(.auth-kicker){line-height:1.65;color:#d7e7fb;font-size:15px}
+.auth-brand-panel ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px;color:#e6efff}
+.auth-brand-panel li::before{content:"✓";color:#97c9ff;margin-right:10px;font-weight:800}
+.auth-brand-panel small{color:#b8cbe4;line-height:1.5}
+.auth-form-panel{padding:clamp(26px,4.5vw,58px);min-width:0;align-self:center}
+.auth-form-panel h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.8px;line-height:1.15}
+.auth-subtitle{margin:12px 0 28px;color:#60728c;line-height:1.55}
+.auth-form{display:grid;gap:17px;max-width:none;margin:0}
+.auth-form label,.secret-field label{display:block;font-weight:650;color:#253c5a;margin:0 0 8px}
+.auth-form input,.secret-input input{width:100%;min-width:0;height:49px;padding:12px 14px;border:1px solid #bdcde0;border-radius:9px;background:#fff;color:#172943;outline:none}
+.auth-form input:focus,.secret-input input:focus{border-color:#1461d5;box-shadow:0 0 0 3px #1461d51c}
+.secret-input{display:flex;align-items:stretch;gap:0;position:relative}
+.secret-input input{flex:1;padding-right:90px}
+.secret-input .secret-toggle{position:absolute;right:5px;top:5px;bottom:5px;padding:0 10px;min-width:75px;background:#edf3fc;color:#24599e;font-size:12px;font-weight:700;border-radius:6px}
+.secret-toggle:focus-visible,.auth-primary:focus-visible,.auth-secondary:focus-visible{outline:3px solid #76affb;outline-offset:3px}
+.auth-forgot{text-align:right;font-size:13px;font-weight:650;margin-top:-6px}
+.auth-forgot a,.auth-back{text-decoration:none}
+.auth-forgot a:hover,.auth-back:hover{text-decoration:underline}
+.auth-primary,.auth-secondary{width:100%;display:flex;align-items:center;justify-content:center;min-height:48px;padding:13px 16px;text-align:center;font-weight:750;border-radius:9px;line-height:1.3}
+.auth-primary{background:#145cd0;box-shadow:0 4px 9px #145cd01a}
+.auth-secondary{background:#fff;border:1px solid #b6c9e5;color:#174d9b;text-decoration:none;margin-top:14px}
+.auth-secondary:hover{background:#edf4ff}
+.auth-separator{display:flex;align-items:center;gap:12px;color:#6b7b91;font-size:12px;margin-top:24px;text-align:center}
+.auth-separator::before,.auth-separator::after{content:"";height:1px;background:#e0e8f2;flex:1}
+.auth-footer{padding:18px;text-align:center;color:#667a93;font-size:12px;background:#f4f7fc}
+.auth-form .error:empty,.auth-success:empty{display:none}
+.auth-note{background:#eef4ff;color:#294d7d;border-radius:9px;padding:13px;font-size:13px;line-height:1.6}
+.auth-success{background:#ecf8f2;color:#176847;border:1px solid #cceadc;padding:12px;border-radius:9px;line-height:1.6}
+.auth-back{display:block;text-align:center;margin-top:20px;font-weight:650}
+.auth-form-panel .notice{margin:18px 0 12px}
+.recovery-panel>.muted{line-height:1.6;margin-bottom:16px}
+.recovery-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.recovery-actions button{min-width:86px;text-align:center}
+.recovery-status{display:inline-block;padding:6px 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;color:#52647a;background:#edf1f6}
+.recovery-status.pending{background:#fff0d6;color:#895509}
+.recovery-status.approved{background:#e9f2ff;color:#1b59af}
+.recovery-status.used{background:#e5f5ea;color:#17613c}
+.recovery-status.refused,.recovery-status.revoked{background:#fce8e8;color:#9c2626}
+.recovery-verify{display:flex;align-items:flex-start;gap:10px;line-height:1.5;margin:20px 0}
+.recovery-verify input{width:auto;margin-top:3px}
+.recovery-code{font-family:monospace;overflow-wrap:anywhere;user-select:all;background:#edf4ff;color:#173e77;border:1px dashed #98b6e2;padding:19px;text-align:center;font-size:clamp(17px,3vw,23px);margin:20px 0;border-radius:10px}
+@media(max-width:740px){.auth-main{padding:24px 15px}.auth-layout{grid-template-columns:1fr;max-width:500px}.auth-brand-panel{padding:20px 24px;gap:12px;display:flex;flex-direction:row;align-items:center}.auth-brand-panel img{width:44px;height:44px}.auth-brand-panel h2{font-size:19px;margin:0}.auth-brand-panel .auth-kicker{margin:0 0 4px;font-size:10px}.auth-brand-panel p:not(.auth-kicker),.auth-brand-panel ul,.auth-brand-panel small{display:none}.auth-form-panel{padding:27px 23px}.auth-top .row{gap:5px}.auth-top .btn{font-size:12px;padding:8px}.auth-top .brand{font-size:12px;gap:6px}.auth-top .brand img{width:34px;height:34px}}
