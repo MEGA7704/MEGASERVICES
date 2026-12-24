@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.2 — Navigation par liens
+# MEGA SERVICES ERP — V1.3 — Espace commercial multi-boutiques
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,34 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## Mise à jour V1.2 vers V1.3
+
+Exécuter UNIQUEMENT migrations/0004_marketplace.sql si les migrations précédentes sont déjà installées. Sauvegarder d’abord la D1. Cette migration additive crée les tables, la vue publique et les déclencheurs de réservation/annulation du stock. Puis redéployer le dossier public intégral de cette version. Ne pas réinitialiser le super administrateur. Les trois liaisons Cloudflare sont inchangées.
+
+### Vendeur : MEGA BOUTIQUE
+1. Activer ou disposer d’un abonnement MEGA BOUTIQUE.
+2. Ouvrir Produits. Créer les produits avec une désignation, catégorie, prix de vente entier positif en F CFA, et stock entier positif.
+3. Ouvrir Vitrine commerciale. Renseigner le nom public, le téléphone commercial et la localité. Cocher Publier la vitrine et enregistrer.
+4. Les produits admissibles sont désormais exposés automatiquement dans le catalogue partagé. La publication doit être activée par la boutique : elle protège les stocks et informations privées des autres entreprises.
+5. Personnaliser la description, masquer un produit, importer une photo JPEG/PNG/WebP (4 Mo, stockée dans R2). Les prix d’achat et autres données internes ne sont pas publics.
+6. Ouvrir Commandes en ligne pour accepter, refuser, préparer, indiquer prête, terminer ou annuler selon le statut. Le client et le vendeur conviennent du paiement et des frais éventuels de livraison directement.
+7. La réservation de stock est atomique dès l’envoi de la commande ; une annulation ou un refus admissible restitue les quantités une seule fois. Les modifications du produit vérifient que le stock n’a pas changé entre l’ouverture et l’enregistrement.
+
+### Acheteur
+- Accéder à /commerce via le bouton Espace commercial. Parcourir le catalogue mélangé, rechercher et filtrer par catégorie ou boutique. Les images réelles sont ajoutées par les vendeurs.
+- Consulter la fiche d’un produit ou la vitrine d’une boutique.
+- Créer un compte acheteur gratuit à /commerce/inscription ; indépendant du compte professionnel ERP. Le panier est sauvegardé localement dans le navigateur (pas synchronisé entre appareils).
+- Ajouter des produits de vendeurs différents, choisir retrait ou demander une livraison, confirmer la commande. Chaque boutique reçoit uniquement sa propre commande et les coordonnées nécessaires.
+- Consulter /commerce/commandes et suivre les statuts. Une commande en attente peut être annulée directement par l'acheteur ; après acceptation, contacter la boutique.
+- Les montants affichés sont les sous-totaux des produits. Aucun paiement automatique, tarif de livraison, commission marketplace, facture fiscale ou service de livraison centralisé n'est imposé. La caisse et les mouvements génériques du module boutique ne sont pas encore automatiquement rapprochés avec les ventes marketplace.
+- L’assurance de réception d’une commande dépend de la consultation de Commandes en ligne ; aucune notification SMS/e-mail automatique n’est intégrée. Pas de vérification e-mail ou réinitialisation acheteur automatisée à ce stade.
+
+### Super administration
+Accéder à Superadmin > Espace commercial. Consulter les compteurs de clients, produits et commandes, superviser les vitrines et suspendre/réautoriser une boutique. Les commandes et données existantes sont conservées après suspension.
+
+### Tests V1.3
+Les tests locaux vérifient deux vendeurs, confidentialité des prix d’achat, isolation acheteur/vendeur, prix et stock contrôlés côté serveur, création atomique multi-boutiques, requête idempotente, restitution du stock une seule fois, lutte contre les écrasements de stock concurrent, modération et routes. Le navigateur réel et Cloudflare distant n’ont pas été vérifiés.
 
 ## Mise à jour V1.1 vers V1.2
 
@@ -51,7 +79,7 @@ Pour conserver votre installation déjà opérationnelle : sauvegarder la D1 exi
 
     npx wrangler pages project create finalmega
 
-4. Appliquer les trois migrations à la base existante (sauvegarder d'abord si elle contient des données) :
+4. Appliquer les quatre migrations à la base existante (sauvegarder d'abord si elle contient des données) :
 
     npx wrangler d1 migrations apply finalmega_d1 --remote
 
@@ -65,7 +93,7 @@ Pour conserver votre installation déjà opérationnelle : sauvegarder la D1 exi
 
 Vérifier les bindings DB, KV et R2 dans les paramètres de production et de prévisualisation. Le nom du projet proposé est finalmega ; le domaine sera celui attribué par Cloudflare. En cas de déploiement Git, répertoire de sortie public, aucune compilation nécessaire. Les migrations doivent être appliquées séparément. Le dossier public contient _worker.js : ne le supprimer ni ne le déplacer.
 
-Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql, 0002_admin.sql puis 0003_self_service.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
+Si vous utilisez la console D1 plutôt que Wrangler, exécutez dans l'ordre le contenu des fichiers migrations/0001_initial.sql, 0002_admin.sql, 0003_self_service.sql puis 0004_marketplace.sql dans la console SQL D1. Ne réappliquez pas manuellement des migrations déjà enregistrées via Wrangler.
 
 ## Premier super administrateur
 - Ouvrir l'application.
@@ -111,7 +139,7 @@ Le déploiement distant et les ressources Cloudflare n'ont pas été vérifiés 
 - public/style.css : design.
 - public/_worker.js : API Advanced Mode autonome.
 - worker-core.js : source API à concaténer si modifiée :
-  cat public/catalog.js worker-core.js > public/_worker.js
+  cat public/catalog.js market-core.js worker-core.js > public/_worker.js
 - migrations : scripts D1.
 - wrangler.toml : trois liaisons.
 - tests : test local.

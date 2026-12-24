@@ -306,3 +306,19 @@ Adresses relatives au domaine du projet Cloudflare. Les routes métier requière
 - Pagination : /apps/banque/clients?page=2&limite=25
 
 Pour le super administrateur, ajouter entreprise=IDENTIFIANT_ENTREPRISE dans les paramètres de l’URL des logiciels. Les opérations de modification nécessitent toujours une confirmation ; les identifiants sont obtenus automatiquement depuis les enregistrements.
+
+## Espace commercial multi-boutiques
+
+| Page | Adresse |
+|---|---|
+| Catalogue commun | /commerce |
+| Fiche produit | /commerce/produit/IDENTIFIANT |
+| Vitrine vendeur | /commerce/boutique/IDENTIFIANT_ENTREPRISE |
+| Panier | /commerce/panier |
+| Inscription acheteur | /commerce/inscription |
+| Connexion acheteur | /commerce/connexion |
+| Mes commandes | /commerce/commandes |
+| Commande individuelle | /commerce/commande/IDENTIFIANT |
+| Paramètres vitrine vendeur | /apps/boutique/vitrine |
+| Commandes reçues | /apps/boutique/commandes-web |
+| Super administration | /superadmin/espace-commercial |
