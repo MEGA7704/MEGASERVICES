@@ -104,3 +104,34 @@ a.btn:focus-visible{outline:3px solid #78aaf4;outline-offset:2px}
 .auth-form .professional-consent input{width:16px;height:16px;flex:none;margin:2px 0 0}
 @media(max-width:680px){#professional-auth{width:calc(100vw - 20px);border-radius:14px}.professional-auth-layout{grid-template-columns:1fr}.professional-auth-layout .auth-brand-panel{display:none}.professional-auth-panel{padding:30px 20px 24px}.professional-register-grid{grid-template-columns:1fr}}
 @media(max-height:520px){#professional-auth{max-height:calc(100vh - 16px)}}
+
+/* ERP portal only: single-line responsive navigation, independent of software menus. */
+.erp-portal{min-height:100vh;min-width:0}
+.erp-portal-header{position:sticky;top:0;z-index:35;width:100%;min-width:0;min-height:64px;background:#102c50;color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(6px,1.5vw,22px);padding:8px clamp(8px,2vw,24px);box-shadow:0 3px 12px #102c5026}
+.erp-portal-header .brand{min-width:0;color:#fff;white-space:nowrap;font-size:13px;gap:8px}
+.erp-portal-header .brand img{width:36px;height:36px;flex:none}
+.erp-portal-header .brand small{font-size:10px;color:#b5cde9}
+.erp-portal-nav{min-width:0;display:flex;align-items:stretch;gap:clamp(2px,.7vw,10px);flex-wrap:nowrap;justify-content:flex-end}
+.erp-menu-group,.erp-menu-direct{min-width:0;flex:1 1 0;max-width:220px;position:relative}
+.erp-menu-group>summary,.erp-menu-direct{min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:10px 5px;border-radius:7px;background:#ffffff0f;border:1px solid #ffffff14;color:#f1f6ff;text-decoration:none;font-weight:650;font-size:clamp(11px,1.15vw,14px);cursor:pointer;list-style:none;text-align:center}
+.erp-menu-group>summary::-webkit-details-marker{display:none}
+.erp-menu-group>summary::after{content:"";flex:none;width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);margin-top:-3px}
+.erp-menu-group.active>summary{box-shadow:inset 0 -3px #68b0ff;background:#ffffff24}
+.erp-menu-group[open]>summary,.erp-menu-group>summary:hover,.erp-menu-direct:hover{background:#ffffff24}
+.erp-menu-group[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+.erp-menu-short{display:none}
+.erp-menu-panel{position:absolute;top:calc(100% + 7px);right:0;min-width:220px;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:7px;max-height:min(70vh,500px);overflow:auto;background:#fff;border:1px solid #dce5f0;border-radius:10px;color:#152a43;box-shadow:0 14px 38px #102c5033}
+.erp-menu-group:first-child .erp-menu-panel{left:0;right:auto}
+.erp-menu-item{display:block;box-sizing:border-box;width:100%;padding:11px 13px;font-size:13px;line-height:1.35;color:#25476e;background:transparent;text-decoration:none;white-space:normal;border:0;border-radius:6px;text-align:left;font-weight:600}
+.erp-menu-item:hover,.erp-menu-item.active{background:#eaf3ff;color:#145cd0}
+.erp-menu-identity{margin:5px 6px;padding:10px 7px;border-top:1px solid #e0e8f2;max-width:280px;overflow-wrap:anywhere}
+.erp-menu-identity strong,.erp-menu-identity small{display:block}
+.erp-menu-identity small{margin-top:3px;color:#60728c}
+.erp-menu-logout{color:#a42535;background:#fff1f2}
+.erp-menu-logout:hover{background:#fce3e5;color:#9c2626}
+.erp-menu-group>summary:focus-visible,.erp-menu-direct:focus-visible,.erp-menu-item:focus-visible{outline:2px solid #68b0ff;outline-offset:1px}
+.erp-portal-main{width:100%;min-width:0}
+.erp-portal-main .content{max-width:1600px;margin:auto}
+@media(max-width:840px){.erp-menu-long{display:none}.erp-menu-short{display:inline}.erp-portal-header{gap:7px}.erp-menu-group>summary,.erp-menu-direct{font-size:12px;padding:8px 3px;gap:4px}}
+@media(max-width:600px){.erp-portal-header{min-height:52px;padding:6px;gap:5px}.erp-portal-header .brand span{display:none}.erp-portal-header .brand img{width:30px;height:30px}.erp-portal-nav{gap:3px}.erp-menu-group,.erp-menu-direct{position:static;max-width:none}.erp-menu-group>summary,.erp-menu-direct{font-size:clamp(9px,2.6vw,12px);min-height:38px;gap:3px;padding:6px 1px}.erp-menu-group>summary::after{width:4px;height:4px}.erp-menu-panel,.erp-menu-group:first-child .erp-menu-panel{left:6px;right:6px;top:100%;width:auto;min-width:0;max-width:none}.erp-portal-main .content{padding:12px}}
+@media print{.erp-portal-header{display:none!important}.erp-portal-main .content{padding:0}}

@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.8 — Session ERP conservée
+# MEGA SERVICES ERP — V1.7.9 — Menu ERP horizontal
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.9 — Menu ERP horizontal et groupé
+Le menu latéral du portail connecté /espace/* est remplacé par une barre horizontale unique, sans défilement horizontal, avec groupes Logiciels, Abonnements, Administration (administrateur uniquement), Espace commercial et Compte. Le menu Super Admin est également regroupé en Pilotage, Logiciels, Abonnements, Administration et Compte. Chaque sous-menu se ferme à la sélection, au clic extérieur, à Échap ou à l’ouverture d’un autre groupe. Le profil, le changement de mot de passe et la déconnexion ERP restent accessibles dans Compte. Les libellés deviennent courts sur petits écrans. Les menus métier des 16 logiciels et leur volet rétractable restent intacts. Les routes, droits, données, abonnements et sessions sont conservés. Aucune migration nouvelle. Déployer public complet. Tests API et DOM simulé ; rendu navigateur réel et déploiement Cloudflare non vérifiés.
 
 ## V1.7.8 — Sortie du logiciel sans déconnexion ERP
 Dans chaque logiciel, le bouton Quitter le logiciel revient à Mes logiciels (Espaces logiciels pour le Super Admin), sans révoquer le cookie ou la session ERP. Dans MEGA BOUTIQUE, le bouton retour attend les sauvegardes en cours avant de naviguer. L’ancienne API de déconnexion vendeur ne révoque plus la session ERP, y compris pour les anciennes pages encore en cache. La déconnexion générale reste disponible dans l’espace ERP avec le bouton Déconnexion ERP et révoque réellement la session professionnelle. La déconnexion acheteur reste indépendante. Les délais d’expiration, la révocation et les protections de compte en cas de changement de mot de passe sont inchangés. Pas de nouvelle migration. Redéployer public complet, dont _worker.js. Tests locaux API et interface simulée ; aucun déploiement distant.

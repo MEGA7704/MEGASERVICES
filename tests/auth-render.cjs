@@ -108,6 +108,24 @@ async function boot(url,role=null,loginRole="admin"){
  }
  d=await boot('/espace/mes-logiciels','admin');await vm.runInContext('dispatchAction("logout")',d.sandbox);assert.equal(vm.runInContext('user',d.sandbox),null);assert.equal(d.route.pathname,'/');assert.ok(d.calls.some(x=>x[0]==='/api/logout'&&x[1]==='POST'));
  console.log('OK V1.7.8 : sortie de chacun des logiciels, session ERP conservée, réouverture et déconnexion générale séparée.');
+ // Grouped horizontal ERP navigation: preserve every existing destination and role restriction.
+ for(const [role,url] of [['admin','/espace/catalogue'],['agent','/espace/mes-logiciels'],['viewer','/espace/mes-logiciels'],['superadmin','/superadmin/tableau-de-bord']]){
+  d=await boot(url,role);const header=d.html().split('</header>')[0];
+  assert.match(header,/class="erp-portal-header"/);assert.doesNotMatch(header,/<aside class="side">/);
+  assert.match(header,/class="erp-portal-nav"/);assert.match(header,/data-action="logout">Déconnexion ERP/);
+  assert.equal((header.match(/<details class="erp-menu-group/g)||[]).length,role==='superadmin'?5:role==='admin'?4:3);
+  assert.equal((header.match(/class="erp-menu-direct"/g)||[]).length,role==='superadmin'?0:1);
+  const routes=role==='superadmin'?Object.values(d.sandbox.MegaRoutes.admin).map(x=>'/superadmin/'+x):['mes-logiciels','catalogue','abonnements','paiements','profil',...(role==='admin'?['utilisateurs','demandes-mot-de-passe','journal']:[])].map(x=>'/espace/'+x);
+  for(const route of routes)assert.ok(header.includes('href="'+route+'"'),role+' '+route);
+  if(role==='agent'||role==='viewer')assert.doesNotMatch(header,/\/espace\/(utilisateurs|demandes-mot-de-passe|journal)/);
+  assert.match(header,/aria-current="page"/);
+ }
+ const css=fs.readFileSync(base+'style.css','utf8');
+ assert.match(css,/\.erp-portal-nav\{[^}]*flex-wrap:nowrap/);
+ d=await boot('/espace/catalogue','admin');await vm.runInContext('navigate("/espace/abonnements")',d.sandbox);assert.equal(d.route.pathname,'/espace/abonnements');assert.match(d.html(),/href="\/espace\/abonnements"[^>]*aria-current="page"/);
+ d=await boot('/apps/banque/tableau-de-bord','admin');assert.match(d.html(),/<aside class="side">/);assert.equal(d.get('#erpDrawerHost').hidden,false);
+ console.log('OK V1.7.9 : menu ERP horizontal groupé, routes complètes et sélection active, rôles respectés, menus métier et volet conservés.');
+
  d=await boot('/');assert.equal(d.get('#erpDrawerHost').hidden,true);
  console.log('OK V1.7.7 : volet commun aux 16 logiciels, administrateur/agent/lecture seule/Super Admin, fermeture et navigation sans accès public.');
 console.log('OK V1.7.5 : popup professionnel, inscription, erreurs, fermeture, quatre rôles orientés automatiquement et aucune sélection de rôle.');
