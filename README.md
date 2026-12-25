@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.10 — Retour ERP depuis le marché
+# MEGA SERVICES ERP — V1.7.11 — Retour ERP et déconnexion acheteur indépendante
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.11 — Deux sessions, deux actions indépendantes
+Si le compte professionnel et le compte acheteur sont connectés, le menu affiche à la fois Espace ERP et Déconnexion. Espace ERP conserve les deux sessions et retourne à l'espace du rôle professionnel. Déconnexion appelle exclusivement POST /api/market/logout : le cookie et le jeton acheteur sont révoqués, le compte professionnel reste actif. Le catalogue réaffiche alors Connexion et Espace ERP. Un acheteur sans session professionnelle dispose de Déconnexion seule ; un professionnel sans session acheteur dispose d'Espace ERP et de Connexion. Le menu partagé des anciens et nouveaux parcours tient sur une ligne : 8 ou 9 colonnes, libellés raccourcis puis icônes accessibles sur écrans étroits. Aucun changement SQL. Redéployer le dossier public complet. Tests API et DOM simulé réussis ; navigateur réel indisponible dans cet environnement, déploiement distant non vérifié.
 
 ## V1.7.10 — Retour ERP depuis l’espace commercial
 Le catalogue MEGA BOUTIQUE et les pages acheteur historiques détectent séparément la session professionnelle (API /api/me, sans exiger un abonnement Boutique). Si elle est active, le menu propose Espace ERP à la place de Déconnexion ; les administrateurs, agents et utilisateurs lecture seule reviennent à Mes logiciels, le Super Admin à son tableau de bord. Si une session acheteur est également active, les huit actions et les données acheteur restent disponibles, seule la dernière action change. Le lien de retour n'appelle aucune API de déconnexion. Les visiteurs conservent la connexion acheteur et les acheteurs seuls conservent Déconnexion. Aucune nouvelle migration ; redéployer public complet. Tests locaux API/DOM, pas de déploiement distant.

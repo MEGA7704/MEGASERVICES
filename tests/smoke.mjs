@@ -291,7 +291,7 @@ console.log("OK V1.6: intégration complète, comptes MEGA, deux vendeurs, comma
  const origin="https://megaservices.pages.dev";
  for(const path of ["/gestion","/gestion/dashboard","/gestion/produits","/gestion/commandes","/gestion/tresorerie","/boutique-pro-assets/gestion","/boutique-pro-assets/gestion.html"]){
   const r=await worker.fetch(new Request(origin+path),env);
-  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.10");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
+  assert.equal(r.status,200,path);assert.equal(r.headers.get("Location"),null,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"gestion");assert.equal(r.headers.get("X-Mega-Boutique-Version"),"1.7.11");assert.match(r.headers.get("Content-Security-Policy"),/script-src-elem 'self'/);assert.match(r.headers.get("Content-Security-Policy"),/script-src-attr 'unsafe-inline'/);assert.match(await r.text(),/id="dashboard"/);
  }
  for(const path of ["/boutique-pro","/boutique-pro-assets/","/boutique-pro-assets/index","/client/commandes","/produit/test","/service/test","/boutique/test","/boutiques","/produits","/services"]){
   const r=await worker.fetch(new Request(origin+path),env);assert.equal(r.status,200,path);assert.equal(r.headers.get("X-Mega-Boutique-Page"),"catalogue");assert.match(await r.text(),/id="mainNav"/);
@@ -475,4 +475,24 @@ if(process.env.MEGA_BROWSER_TEST==="1"){
  cookie=buyerCookie;await req("me","GET",undefined,401);
  assert.equal((await req("market/me")).email,"popup-client@example.test");
  console.log("OK V1.7.10 : les quatre rôles professionnels sont reconnus indépendamment du compte acheteur, sans révocation des sessions.");
+}
+
+// V1.7.11: a browser with both cookies loses only its buyer session.
+{
+ for(const [email,password,role] of [
+  ["a@example.com","recovered-password-2026","admin"],
+  ["agent-a@example.test","recovered-password-2026","agent"],
+  ["agent-b@example.test","other-password-2026","viewer"],
+  ["root@example.com","test-password-123","superadmin"]]){
+  cookie="";await req("login","POST",{email,password});const professionalCookie=cookie;
+  cookie="";await req("market/login","POST",{email:"popup-client@example.test",password:"popup-password-123"});const buyerCookie=cookie;
+  cookie=professionalCookie+"; "+buyerCookie;
+  assert.equal((await req("me")).role,role);assert.equal((await req("market/me")).email,"popup-client@example.test");
+  const r=await worker.fetch(new Request("https://finalmega.test/api/market/logout",{method:"POST",headers:{Cookie:cookie,Origin:"https://finalmega.test","Content-Type":"application/json"},body:"{}"}),env);
+  assert.equal(r.status,200);assert.match(r.headers.get("Set-Cookie"),/^mega_buyer=;/);assert.match(r.headers.get("Set-Cookie"),/Max-Age=0/);
+  assert.deepEqual(await r.json(),{ok:true});
+  assert.equal((await req("me")).role,role);await req("market/me","GET",undefined,401);
+  cookie=professionalCookie;assert.equal((await req("me")).role,role);
+ }
+ console.log("OK V1.7.11 : déconnexion acheteur avec deux cookies, révocation du jeton acheteur uniquement, ERP conservé pour les quatre rôles.");
 }

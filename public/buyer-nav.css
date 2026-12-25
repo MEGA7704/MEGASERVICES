@@ -1,20 +1,28 @@
-/* Eight actions, one line, no horizontal scrolling; compact labels then icons. */
-.buyer-connected-nav{box-sizing:border-box;width:100%;display:grid!important;grid-template-columns:.65fr .95fr 1.05fr .82fr 1.45fr 1.7fr 1fr .95fr;gap:clamp(3px,.55vw,9px)!important;align-items:stretch!important;justify-content:stretch!important;flex-wrap:nowrap!important;overflow:visible!important;padding:8px clamp(8px,1.6vw,24px)!important;min-width:0;margin:0 auto;background:#fff}
+/* Eight or nine actions, one line, no horizontal scrolling; compact labels then icons. */
+.buyer-connected-nav{box-sizing:border-box;width:100%;display:grid!important;grid-template-columns:minmax(0,.65fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.82fr) minmax(0,1.45fr) minmax(0,1.7fr) minmax(0,1fr) minmax(0,.95fr);gap:clamp(3px,.55vw,9px)!important;align-items:stretch!important;justify-content:stretch!important;flex-wrap:nowrap!important;overflow:visible!important;padding:8px clamp(8px,1.6vw,24px)!important;min-width:0;margin:0 auto;background:#fff}
+.buyer-connected-nav.buyer-has-erp{grid-template-columns:minmax(0,.65fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.82fr) minmax(0,1.45fr) minmax(0,1.7fr) minmax(0,1fr) minmax(0,.88fr) minmax(0,1fr)}
 .buyer-connected-nav .buyer-nav-item{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;padding:10px 3px!important;font:650 clamp(11px,1vw,13px)/1.25 system-ui,sans-serif!important;color:#173154;text-decoration:none;border:1px solid transparent;border-radius:8px;white-space:nowrap;text-align:center}
 .buyer-connected-nav .buyer-nav-item:hover{background:#eef4ff;color:#1459ce}
 .buyer-connected-nav .buyer-nav-item.active,.buyer-connected-nav .buyer-nav-item[aria-current="page"]{background:#edf4ff;color:#1459ce;border-bottom:2px solid #1557d6}
 .buyer-connected-nav .buyer-nav-logout{background:#1557d6;color:white;border:1px solid #1557d6}
 .buyer-connected-nav .buyer-nav-logout:hover{background:#1249b5;color:white}
+.buyer-connected-nav .buyer-nav-erp{background:#edf4ff;color:#1557d6;border:1px solid #a9c5f5}
+.buyer-connected-nav .buyer-nav-erp:hover{background:#dceaff;color:#1249b5}
+.buyer-connected-nav .buyer-nav-logout:disabled{opacity:.65;cursor:wait}
 .buyer-connected-nav .buyer-nav-icon,.buyer-connected-nav .buyer-nav-short{display:none}
 .buyer-connected-nav .buyer-nav-count{font-size:11px;font-weight:750;background:#e4edff;color:#174d94;border-radius:7px;min-width:18px;text-align:center;padding:2px 3px;max-width:45px;overflow:hidden;text-overflow:ellipsis}
 .buyer-connected-nav .buyer-nav-item:focus-visible{outline:2px solid #1767dd;outline-offset:1px}
 .market-top .buyer-brand-row.buyer-brand-only{justify-content:center;padding:8px 16px;border-bottom:1px solid #edf1f6}
 @media(max-width:1150px){.buyer-connected-nav{grid-template-columns:repeat(8,minmax(0,1fr))}.buyer-connected-nav .buyer-nav-full{display:none}.buyer-connected-nav .buyer-nav-short{display:inline}}
-@media(max-width:670px){.buyer-connected-nav{gap:3px!important;padding:6px 5px!important}.buyer-connected-nav .buyer-nav-item{padding:8px 2px!important;min-height:42px;position:relative}.buyer-connected-nav .buyer-nav-short{display:none}.buyer-connected-nav .buyer-nav-icon{display:inline;font-size:21px;line-height:1}.buyer-connected-nav .buyer-nav-count{position:absolute;top:0;right:0;font-size:9px;padding:1px 2px;min-width:13px;max-width:28px}}
+@media(max-width:780px){.buyer-connected-nav{gap:3px!important;padding:6px 5px!important}.buyer-connected-nav .buyer-nav-item{padding:8px 2px!important;min-height:42px;position:relative}.buyer-connected-nav .buyer-nav-short{display:none}.buyer-connected-nav .buyer-nav-icon{display:inline;font-size:21px;line-height:1}.buyer-connected-nav .buyer-nav-count{position:absolute;top:0;right:0;font-size:9px;padding:1px 2px;min-width:13px;max-width:28px}}
 .site-header.buyer-connected{display:grid;grid-template-columns:minmax(0,1fr);padding:8px 0 0!important;gap:0!important;justify-items:center}
 .site-header.buyer-connected .brand{max-width:100%;padding:0 12px 6px}
 .site-header.buyer-connected .menu-toggle{display:none!important}
 .site-header.buyer-connected #mainNav{max-width:1450px;display:grid!important;flex-direction:row!important;align-items:stretch!important}
 .legacy-client-links{margin:0 0 13px;text-align:right;font-size:12px}
 .legacy-client-links a{color:#506780;text-decoration:underline;text-underline-offset:3px}
-@media(min-width:671px) and (max-width:800px){.buyer-connected-nav .buyer-nav-count{max-width:25px;padding:1px 2px;font-size:10px}}
+@media(min-width:781px) and (max-width:850px){.buyer-connected-nav .buyer-nav-count{max-width:25px;padding:1px 2px;font-size:10px}}
+
+@media(max-width:1400px){.buyer-connected-nav.buyer-has-erp{grid-template-columns:repeat(9,minmax(0,1fr))}.buyer-connected-nav.buyer-has-erp .buyer-nav-full{display:none}.buyer-connected-nav.buyer-has-erp .buyer-nav-short{display:inline}}
+@media(max-width:900px){.buyer-connected-nav.buyer-has-erp{gap:3px!important;padding:6px 5px!important}.buyer-connected-nav.buyer-has-erp .buyer-nav-item{padding:8px 2px!important;min-height:42px;position:relative}.buyer-connected-nav.buyer-has-erp .buyer-nav-short{display:none}.buyer-connected-nav.buyer-has-erp .buyer-nav-icon{display:inline;font-size:clamp(16px,3.8vw,21px);line-height:1}.buyer-connected-nav.buyer-has-erp .buyer-nav-count{position:absolute;top:0;right:0;font-size:9px;padding:1px 2px;min-width:13px;max-width:24px}}
+@media(max-width:380px){.buyer-connected-nav,.buyer-connected-nav.buyer-has-erp{gap:2px!important;padding:6px 3px!important}.buyer-connected-nav .buyer-nav-item{padding:7px 0!important}.buyer-connected-nav .buyer-nav-icon{font-size:17px}}

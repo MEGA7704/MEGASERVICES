@@ -27,11 +27,12 @@ for(const role of ['admin','agent','viewer','superadmin']){
  const dest=role==='superadmin'?'/superadmin/tableau-de-bord':'/espace/mes-logiciels';
  for(const legacy of [true,false]){
   const h=shared.markup({path:legacy?'/commerce/panier':'/client/panier',legacy,professionalRole:role});
-  assert.ok(h.includes('href="'+dest+'"'));assert.match(h,/Espace ERP/);assert.doesNotMatch(h,/Déconnexion|clientLogout|data-market-action="logout"/);assert.equal((h.match(/class="buyer-nav-item/g)||[]).length,8);
+  assert.ok(h.includes('href="'+dest+'"'));assert.match(h,/Espace ERP/);assert.match(h,/Déconnexion du compte acheteur/);assert.match(h,legacy?/data-market-action="logout"/:/id="clientLogout"/);assert.equal((h.match(/class="buyer-nav-item/g)||[]).length,9);
  }
  context.user={role};
  vm.runInContext('marketBuyer={name:"Client"}',context);
- const h=vm.runInContext('mHeader()',context);assert.ok(h.includes('href="'+dest+'"'));assert.doesNotMatch(h,/Déconnexion/);
- vm.runInContext('marketBuyer=null',context);assert.ok(vm.runInContext('mHeader()',context).includes('href="'+dest+'"'));
+ const h=vm.runInContext('mHeader()',context);assert.ok(h.includes('href="'+dest+'"'));assert.match(h,/Déconnexion/);assert.match(h,/buyer-has-erp/);
+ vm.runInContext('marketBuyer=null',context);const guest=vm.runInContext('mHeader()',context);assert.ok(guest.includes('href="'+dest+'"'));assert.doesNotMatch(guest,/Déconnexion/);
 }
-console.log('OK V1.7.10 : navigation commerciale historique et nouvelle adaptées au compte professionnel.');
+assert.match(css,/grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/);
+console.log('OK V1.7.11 : 9 actions avec deux sessions, 8 avec session acheteur seule, retour ERP sans acheteur, grille sans défilement.');
