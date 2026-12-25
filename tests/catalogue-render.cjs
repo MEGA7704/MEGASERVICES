@@ -28,7 +28,7 @@ async function boot(route,{client=false,list=offers,initial=state(),sessionError
   else if(name==='client/state')body=store;
   else if(name==='client/delivery-options')body={};
   else if(name==='client/orders')body=[];
-  else if(name==='client/update'){const b=JSON.parse(opt.body);assert.equal(b.version,store.version);if(b.kind==='cart'){if(b.qty)store.cart[b.id]=b.qty;else delete store.cart[b.id]}else if(b.kind==='favorite')store.favorites.push(b.id);store.version++;body={ok:true};}
+  else if(name==='client/update'){const b=JSON.parse(opt.body);assert.equal(b.version,store.version);if(b.kind==='cart'){if(b.qty)store.cart[b.id]=b.qty;else delete store.cart[b.id]}else if(b.kind==='favorite')store.favorites.push(b.id);else if(b.kind==='delivery')store.delivery={name:b.name,phone:b.phone,location:b.location,address:b.address};else if(b.kind==='profile')store.profile={name:b.name,phone:b.phone};store.version++;body={ok:true};}
   else throw Error('Unexpected API '+name);
   return {ok:status===200,status,json:async()=>structuredClone(body)};
  },addEventListener(){},scrollTo(){}});
@@ -51,7 +51,7 @@ async function boot(route,{client=false,list=offers,initial=state(),sessionError
  d=await boot('/client/panier');assert.equal(d.get('#authModal').open,true);await d.submit({email:'buyer@example.test',password:'test-password-123'});assert.equal(d.redirects.length,0);assert.equal(d.get('#authModal').open,false);assert.match(d.get('#mainNav').innerHTML,/id="clientLogout"/);assert.match(d.get('#main').innerHTML,/Votre panier est vide/);
  d=await boot('/client/panier',{sessionError:true});await d.submit({email:'buyer@example.test',password:'test-password-123'});assert.equal(d.get('#authModal').open,true);assert.match(d.get('#buyer-auth-error').textContent,/CLIENT_STATE/);assert.ok(!d.get('#mainNav').innerHTML.includes('clientLogout'));
  d=await boot('/boutique-pro',{client:true});
- assert.equal((d.get('#mainNav').innerHTML.match(/class="buyer-nav-item/g)||[]).length,8);
+ assert.equal((d.get('#mainNav').innerHTML.match(/class="buyer-nav-item/g)||[]).length,7);
  assert.ok(!d.get('#mainNav').innerHTML.includes('Achats antérieurs'));
  assert.ok(!d.get('#mainNav').innerHTML.includes('Logiciels'));
  assert.ok(!d.get('#mainNav').innerHTML.includes('/client/connexion'));
@@ -75,14 +75,24 @@ async function boot(route,{client=false,list=offers,initial=state(),sessionError
   const dest=role==='superadmin'?'/superadmin/tableau-de-bord':'/espace/mes-logiciels';
   for(const client of [false,true]){
    d=await boot('/boutique-pro',{client,professionalRole:role});
-   const nav=d.get('#mainNav').innerHTML;assert.ok(nav.includes('href="'+dest+'"'));assert.match(nav,/Espace ERP/);assert.doesNotMatch(nav,/professionalLogout/);assert.ok(!d.clickLink(dest));assert.ok(!d.requests.includes('logout'));assert.equal(d.redirects.length,0);
-   if(client){assert.equal((nav.match(/class="buyer-nav-item/g)||[]).length,9);assert.match(nav,/clientLogout/);assert.ok(d.get('#mainNav').classList.contains('buyer-has-erp'));await d.get('#clientLogout').onclick();assert.ok(d.requests.includes('market/logout'));assert.ok(!d.requests.includes('logout'));assert.equal(d.redirects[0],'/boutique-pro');}
+   const nav=d.get('#mainNav').innerHTML;assert.ok(nav.includes('href="'+dest+'"'));assert.match(nav,/Espace ERP/);assert.doesNotMatch(nav,/professionalLogout|Mon espace boutique/);assert.ok(!d.clickLink(dest));assert.ok(!d.requests.includes('logout'));assert.equal(d.redirects.length,0);
+   if(client){assert.equal((nav.match(/class="buyer-nav-item/g)||[]).length,8);assert.match(nav,/clientLogout/);assert.ok(d.get('#mainNav').classList.contains('buyer-has-erp'));await d.get('#clientLogout').onclick();assert.ok(d.requests.includes('market/logout'));assert.ok(!d.requests.includes('logout'));assert.equal(d.redirects[0],'/boutique-pro');}
    else {assert.match(nav,/href="\/client\/connexion"/);assert.doesNotMatch(nav,/Déconnexion|clientLogout/);}
   }
   d=await boot('/client/panier',{client:true,professionalRole:role});assert.match(d.get('#mainNav').innerHTML,/Espace ERP/);assert.match(d.get('#mainNav').innerHTML,/clientLogout/);
  }
+ // All three settings are grouped, with an independent save operation for each.
+ for(const route of ['/client/parametres','/client/livraison']){
+  d=await boot(route,{client:true});const view=d.get('#main').innerHTML;
+  assert.match(view,/<h1>Paramètres<\/h1>/);assert.match(view,/id="deliveryForm"/);assert.match(view,/id="profileForm"/);assert.match(view,/id="passwordForm"/);
+  assert.match(d.get('#mainNav').innerHTML,/href="\/client\/parametres"[^>]*aria-current="page"/);assert.doesNotMatch(d.get('#mainNav').innerHTML,/href="\/client\/livraison"/);
+  const delivery=d.get('#deliveryForm');delivery.values={name:'Nouveau destinataire',phone:'0700000000',location:'Bouaké',address:'Quartier A'};await delivery.onsubmit({preventDefault(){}});
+  assert.equal(d.state().delivery.address,'Quartier A');assert.equal(d.state().profile.name,'Client test');assert.match(d.get('#deliveryMessage').textContent,/enregistrées/);
+  const profile=d.get('#profileForm');profile.values={name:'Client modifié',phone:'0102030405'};await profile.onsubmit({preventDefault(){}});assert.equal(d.state().profile.name,'Client modifié');assert.equal(d.state().delivery.address,'Quartier A');
+ }
+ console.log('OK V1.7.12 : paramètres groupés, adresses et profil enregistrés indépendamment, ancienne URL préservée.');
  d=await boot('/boutique-pro',{client:true});assert.match(d.get('#mainNav').innerHTML,/clientLogout/);assert.doesNotMatch(d.get('#mainNav').innerHTML,/Espace ERP/);
  await d.get('#clientLogout').onclick();assert.ok(d.requests.includes('market/logout'));assert.equal(d.redirects[0],'/boutique-pro');
- console.log('OK V1.7.11 : retour ERP et déconnexion acheteur distincts, pour les quatre rôles, avec ou sans compte acheteur.');
- console.log('OK V1.7.4 : accès direct à l’accueil MEGA SERVICES, session client combinée, erreur serveur affichée, menu acheteur immédiat, huit boutons, popup connexion/inscription, retour à la fiche, accès professionnel distinct, vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).');
+ console.log('OK V1.7.12 : retour ERP et déconnexion acheteur distincts, pour les quatre rôles, avec ou sans compte acheteur.');
+ console.log('OK V1.7.4 : accès direct à l’accueil MEGA SERVICES, session client combinée, erreur serveur affichée, menu acheteur immédiat, sept boutons, popup connexion/inscription, retour à la fiche, accès professionnel distinct, vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).');
 })().catch(e=>{console.error(e);process.exitCode=1});

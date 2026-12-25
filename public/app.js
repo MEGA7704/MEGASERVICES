@@ -230,9 +230,9 @@ async function publicProduct(p){const rows=await api("catalog").catch(()=>[]);if
 async function applyRoute(){
  hidePortalErpDrawer();dialogRoute="";if(modal.open)modal.close();if(professionalAuth.open)professionalAuth.close();++requestCounter;
  const r=R.parse(location.href,C);
- if(r.kind==="boutique-fallback"){return showMissing("MEGA BOUTIQUE n’a pas reçu sa page de gestion. Redéployez le dossier public complet avec _worker.js (version 1.7.11), puis rouvrez le logiciel.")}if(r.kind==="missing")return showMissing();
+ if(r.kind==="boutique-fallback"){return showMissing("MEGA BOUTIQUE n’a pas reçu sa page de gestion. Redéployez le dossier public complet avec _worker.js (version 1.7.12), puis rouvrez le logiciel.")}if(r.kind==="missing")return showMissing();
  if(r.kind==="home"||r.kind==="catalog"){document.title=(r.kind==="catalog"?"Nos logiciels":"Accueil")+" · MEGA SERVICES ERP";return landing(r.kind==="catalog")}
- if(r.kind==="market"&&r.marketView==="catalog"&&!new URL(location.href).searchParams.has("ancien")){location.replace("/boutique-pro?v=1.7.11");return}if(r.kind==="market"){document.title="Espace commercial · MEGA SERVICES";return marketRender(r)}
+ if(r.kind==="market"&&r.marketView==="catalog"&&!new URL(location.href).searchParams.has("ancien")){location.replace("/boutique-pro?v=1.7.12");return}if(r.kind==="market"){document.title="Espace commercial · MEGA SERVICES";return marketRender(r)}
  if(r.kind==="product"){document.title=C[r.product].name+" · MEGA SERVICES ERP";return publicProduct(r.product)}
  if(r.kind==="recovery"||r.kind==="redeem"){document.title="Récupération de compte · MEGA SERVICES ERP";return recoveryPage(r.kind==="redeem")}
  if(r.kind==="login"||r.kind==="register"||r.kind==="setup"){
@@ -248,7 +248,7 @@ async function applyRoute(){
  if(r.zone==="app"){
    const access=await api("subscriptions");const chosen=user.role==="superadmin"?(r.tenant||access.find(x=>x.product_id===r.product)?.tenant_id):user.tenant_id;
    if(!access.some(x=>x.product_id===r.product&&x.tenant_id===chosen)&&!(r.product==="boutique"&&r.view==="commandes_web"&&chosen&&["admin","agent","superadmin"].includes(user.role)))return showMissing("Ce logiciel n’est pas actif pour cette entreprise. Vérifiez votre abonnement.");
-   if(r.product==="boutique"&&!new URL(location.href).searchParams.has("ancien")){if(user.role!=="admin")return showMissing("L’espace de vente complet est réservé au compte administrateur de la boutique.");const routes={dashboard:"dashboard",produits:"produits",services:"produits",clients:"clients",ventes:"ventes",stocks:"stocks",commandes:"commandes",commandes_web:"commandes",vitrine:"produits",credits:"creances",depenses:"depenses",parametres_boutique:"parametres",tresorerie_web:"tresorerie"};location.replace("/gestion/"+(routes[r.view]||"dashboard")+"?v=1.7.11");return}
+   if(r.product==="boutique"&&!new URL(location.href).searchParams.has("ancien")){if(user.role!=="admin")return showMissing("L’espace de vente complet est réservé au compte administrateur de la boutique.");const routes={dashboard:"dashboard",produits:"produits",services:"produits",clients:"clients",ventes:"ventes",stocks:"stocks",commandes:"commandes",commandes_web:"commandes",vitrine:"produits",credits:"creances",depenses:"depenses",parametres_boutique:"parametres",tresorerie_web:"tresorerie"};location.replace("/gestion/"+(routes[r.view]||"dashboard")+"?v=1.7.12");return}
    tenant=chosen;
  }else tenant=user.tenant_id||"";
  const workspaceKey=R.workspacePath(r.view,r.product,tenant,user.role);if(workspaceKey!==lastWorkspace){query="";selected.clear()}lastWorkspace=workspaceKey;view=r.view;product=r.product;page=r.page;limit=r.limit;

@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.11 — Retour ERP et déconnexion acheteur indépendante
+# MEGA SERVICES ERP — V1.7.12 — Menu acheteur compact et paramètres regroupés
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.12 — Menu acheteur compact et paramètres regroupés
+Le raccourci Mon espace boutique est retiré du catalogue public pour les comptes professionnels connectés. Espace ERP reste disponible. Les coordonnées de livraison sont intégrées à Paramètres, aux côtés du profil et du mot de passe, avec sauvegardes séparées. Les anciennes URL /client/livraison et /commerce/coordonnees-livraison restent accessibles et sélectionnent Paramètres ; les anciennes adresses multiples conservent leurs opérations. Le menu partagé comporte 7 actions pour les acheteurs et 8 avec session ERP, en une ligne sur toute la largeur, avec libellés courts puis icônes sur les écrans étroits. Aucun changement SQL ni modification des liaisons. Redéployer public complet. Tests API et DOM simulé réussis ; navigateur réel et déploiement distant non vérifiés.
 
 ## V1.7.11 — Deux sessions, deux actions indépendantes
 Si le compte professionnel et le compte acheteur sont connectés, le menu affiche à la fois Espace ERP et Déconnexion. Espace ERP conserve les deux sessions et retourne à l'espace du rôle professionnel. Déconnexion appelle exclusivement POST /api/market/logout : le cookie et le jeton acheteur sont révoqués, le compte professionnel reste actif. Le catalogue réaffiche alors Connexion et Espace ERP. Un acheteur sans session professionnelle dispose de Déconnexion seule ; un professionnel sans session acheteur dispose d'Espace ERP et de Connexion. Le menu partagé des anciens et nouveaux parcours tient sur une ligne : 8 ou 9 colonnes, libellés raccourcis puis icônes accessibles sur écrans étroits. Aucun changement SQL. Redéployer le dossier public complet. Tests API et DOM simulé réussis ; navigateur réel indisponible dans cet environnement, déploiement distant non vérifié.
