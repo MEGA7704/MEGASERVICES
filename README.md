@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.9 — Menu ERP horizontal
+# MEGA SERVICES ERP — V1.7.10 — Retour ERP depuis le marché
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.10 — Retour ERP depuis l’espace commercial
+Le catalogue MEGA BOUTIQUE et les pages acheteur historiques détectent séparément la session professionnelle (API /api/me, sans exiger un abonnement Boutique). Si elle est active, le menu propose Espace ERP à la place de Déconnexion ; les administrateurs, agents et utilisateurs lecture seule reviennent à Mes logiciels, le Super Admin à son tableau de bord. Si une session acheteur est également active, les huit actions et les données acheteur restent disponibles, seule la dernière action change. Le lien de retour n'appelle aucune API de déconnexion. Les visiteurs conservent la connexion acheteur et les acheteurs seuls conservent Déconnexion. Aucune nouvelle migration ; redéployer public complet. Tests locaux API/DOM, pas de déploiement distant.
 
 ## V1.7.9 — Menu ERP horizontal et groupé
 Le menu latéral du portail connecté /espace/* est remplacé par une barre horizontale unique, sans défilement horizontal, avec groupes Logiciels, Abonnements, Administration (administrateur uniquement), Espace commercial et Compte. Le menu Super Admin est également regroupé en Pilotage, Logiciels, Abonnements, Administration et Compte. Chaque sous-menu se ferme à la sélection, au clic extérieur, à Échap ou à l’ouverture d’un autre groupe. Le profil, le changement de mot de passe et la déconnexion ERP restent accessibles dans Compte. Les libellés deviennent courts sur petits écrans. Les menus métier des 16 logiciels et leur volet rétractable restent intacts. Les routes, droits, données, abonnements et sessions sont conservés. Aucune migration nouvelle. Déployer public complet. Tests API et DOM simulé ; rendu navigateur réel et déploiement Cloudflare non vérifiés.

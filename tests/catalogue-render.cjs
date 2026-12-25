@@ -5,7 +5,7 @@ const dir=path.join(__dirname,'../public/boutique-pro-assets');
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const offers=Array.from({length:53},(_,i)=>({id:'offer-'+i,name:'Article '+i,shop:i%2?'boutique-b':'boutique-a',shop_name:i%2?'Boutique B':'Boutique A',location:'Diabo',type:i===52?'Service':'Produit',category:i===52?'Prestations':'Commerce',description:'Description '+i,price:100+i,stock:5,phone:'2250102030405',image:'',serviceFee:0,buyerNotice:''}));
 const state=()=>({version:0,profile:{name:'Client test',phone:'0102030405'},email:'buyer@example.test',delivery:{name:'Client test',phone:'0102030405',location:'Diabo',address:'Saya'},cart:{},favorites:[]});
-async function boot(route,{client=false,list=offers,initial=state(),sessionError=false}={}){
+async function boot(route,{client=false,list=offers,initial=state(),sessionError=false,professionalRole=""}={}){
  const nodes=new Map(),events=[], errors=[], requests=[], redirects=[];
  let store=structuredClone(initial),buyer=client;
  function node(id=''){
@@ -19,7 +19,8 @@ async function boot(route,{client=false,list=offers,initial=state(),sessionError
  const doc={querySelector:get,getElementById:id=>get('#'+id),addEventListener:(t,f)=>events.push([t,f]),createElement:()=>node(),body:node()};
  const loc={pathname:route,origin:'https://mega.test',href:'https://mega.test'+route,search:'',assign:p=>redirects.push(p),replace:p=>redirects.push(p),reload(){redirects.push('reload:'+route)}};
  const context=vm.createContext({console,document:doc,location:loc,history:{replaceState(){},pushState(){}},URL,encodeURIComponent,decodeURIComponent,structuredClone,FormData:class{constructor(f){this.f=f}*[Symbol.iterator](){yield*Object.entries(this.f.values||{})}},setTimeout,clearTimeout,alert:e=>errors.push(String(e)),fetch:async(url,opt)=>{const name=String(url).replace(/^\/api\/boutique-pro\//,'').replace(/^\/api\/market\//,'market/');requests.push(name);let body,status=200;
-  if(name==='me'){body=buyer?{role:'CLIENT',csrf:'test'}:{error:'Connexion requise'};status=buyer?200:401;}
+  if(name==='/api/me'){body=professionalRole?{role:professionalRole}:{error:'Connexion requise'};status=professionalRole?200:401;}
+  else if(name==='me'){body=buyer?{role:'CLIENT',csrf:'test'}:professionalRole==='admin'?{role:'ADMIN',csrf:'test'}:{error:'Connexion requise'};status=buyer||professionalRole==='admin'?200:401;}
   else if(name==='client/session'){status=!buyer?401:sessionError?503:200;body=!buyer?{error:'Connexion requise'}:sessionError?{error:'Données indisponibles (CLIENT_STATE)'}:{role:'CLIENT',csrf:'test',state:store};}
   else if(name==='market/login'||name==='market/register'){const d=JSON.parse(opt.body);if(d.email==='bad@example.test'){status=401;body={error:'Identifiants acheteur invalides'}}else{buyer=true;body={ok:true};if(name==='market/register')assert.equal(d.accept,true)}}
   else if(name==='catalog')body=list;
@@ -68,5 +69,18 @@ async function boot(route,{client=false,list=offers,initial=state(),sessionError
  d=await boot('/client/favoris',{client:true,initial:saved});assert.match(d.get('#main').innerHTML,/href="\/service\/offer-52"/);
  d=await boot('/produit/missing');assert.match(d.get('#main').innerHTML,/Article indisponible/);
  d=await boot('/boutique-pro',{list:[]});assert.match(d.get('#items').innerHTML,/Aucune offre trouvée/);
+ 
+ for(const role of ['admin','agent','viewer','superadmin']){
+  const dest=role==='superadmin'?'/superadmin/tableau-de-bord':'/espace/mes-logiciels';
+  for(const client of [false,true]){
+   d=await boot('/boutique-pro',{client,professionalRole:role});
+   const nav=d.get('#mainNav').innerHTML;assert.ok(nav.includes('href="'+dest+'"'));assert.match(nav,/Espace ERP/);assert.doesNotMatch(nav,/Déconnexion|professionalLogout|clientLogout/);assert.ok(!d.clickLink(dest));assert.ok(!d.requests.includes('logout'));assert.equal(d.redirects.length,0);
+   if(client)assert.equal((nav.match(/class="buyer-nav-item/g)||[]).length,8);
+   else assert.match(nav,/href="\/client\/connexion"/);
+  }
+  d=await boot('/client/panier',{client:true,professionalRole:role});assert.match(d.get('#mainNav').innerHTML,/Espace ERP/);assert.doesNotMatch(d.get('#mainNav').innerHTML,/clientLogout/);
+ }
+ d=await boot('/boutique-pro',{client:true});assert.match(d.get('#mainNav').innerHTML,/clientLogout/);assert.doesNotMatch(d.get('#mainNav').innerHTML,/Espace ERP/);
+ console.log('OK V1.7.10 : retour ERP vérifié pour les quatre rôles, avec ou sans compte acheteur ; déconnexion acheteur seule conservée.');
  console.log('OK V1.7.4 : accès direct à l’accueil MEGA SERVICES, session client combinée, erreur serveur affichée, menu acheteur immédiat, huit boutons, popup connexion/inscription, retour à la fiche, accès professionnel distinct, vrais modules JS, accueil, 53 offres, 3 pages stables, recherche, vitrine, service, produit, connexion invitée, panier et favoris, catalogue vide (DOM simulé).');
 })().catch(e=>{console.error(e);process.exitCode=1});
