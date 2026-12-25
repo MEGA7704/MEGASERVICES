@@ -1,4 +1,4 @@
-# MEGA SERVICES ERP — V1.7.12 — Menu acheteur compact et paramètres regroupés
+# MEGA SERVICES ERP — V1.7.13 — En-tête acheteur horizontal
 
 Application indépendante des anciens logiciels MEGA. Interface française, Cloudflare Pages Advanced Mode, API Worker, D1, KV et R2.
 
@@ -10,6 +10,9 @@ Application indépendante des anciens logiciels MEGA. Interface française, Clou
 | R2 | finalmega-r2 |
 
 Les valeurs sont déjà inscrites dans wrangler.toml. Le compte Cloudflare qui déploie doit posséder ces ressources. Aucun jeton ni mot de passe n'est inclus.
+
+## V1.7.13 — Logo et menu acheteur sur une seule ligne
+Pour les acheteurs connectés, le logo MEGA BOUTIQUE est à gauche et les sept actions (huit avec Espace ERP) à droite, dans une seule rangée de grille. La barre utilise toute la largeur : libellés complets puis courts, pictogrammes sur les petits écrans ; le logo reste visible, sa signature textuelle se masque quand nécessaire. Le même en-tête est utilisé sur les pages historiques du marché sans modifier le menu des visiteurs. Aucun changement SQL, aucun changement des sessions. Redéployer public complet. Tests API/DOM et assertions CSS réussis ; test de dimensions Chromium fourni mais navigateur indisponible, déploiement distant non vérifié.
 
 ## V1.7.12 — Menu acheteur compact et paramètres regroupés
 Le raccourci Mon espace boutique est retiré du catalogue public pour les comptes professionnels connectés. Espace ERP reste disponible. Les coordonnées de livraison sont intégrées à Paramètres, aux côtés du profil et du mot de passe, avec sauvegardes séparées. Les anciennes URL /client/livraison et /commerce/coordonnees-livraison restent accessibles et sélectionnent Paramètres ; les anciennes adresses multiples conservent leurs opérations. Le menu partagé comporte 7 actions pour les acheteurs et 8 avec session ERP, en une ligne sur toute la largeur, avec libellés courts puis icônes sur les écrans étroits. Aucun changement SQL ni modification des liaisons. Redéployer public complet. Tests API et DOM simulé réussis ; navigateur réel et déploiement distant non vérifiés.

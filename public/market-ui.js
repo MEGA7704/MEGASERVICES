@@ -10,7 +10,7 @@ function mTotal(items){return items.reduce((s,x)=>s+x.price*x.quantity,0)}
 function mNav(label,path,active=false){return '<a class="buyer-nav-link'+(active?' active':'')+'" data-route href="'+esc(path)+'" '+(active?'aria-current="page"':'')+'>'+esc(label)+'</a>'}
 function mHeader(){
  const p=location.pathname,count=mCart().reduce((s,x)=>s+x.quantity,0),professionalRole=typeof user!=="undefined"?user?.role:"",erp=globalThis.MegaBuyerNav.erpHref(professionalRole);
- if(marketBuyer)return '<header class="market-top"><div class="buyer-brand-row buyer-brand-only">'+brand()+'</div><nav class="buyer-nav buyer-connected-nav'+(erp?' buyer-has-erp':'')+'" aria-label="Menu client acheteur">'+globalThis.MegaBuyerNav.markup({path:p,count,legacy:true,professionalRole})+'</nav></header>';
+ if(marketBuyer)return '<header class="market-top buyer-connected"><div class="buyer-brand-row buyer-brand-only"><a class="brand" href="/boutique-pro" aria-label="MEGA BOUTIQUE, accueil"><span class="brand-copy"><img class="brand-logo" src="/icon.svg" alt=""><span><strong>MEGA BOUTIQUE</strong><small>Votre marché en ligne</small></span></span></a></div><nav class="buyer-nav buyer-connected-nav'+(erp?' buyer-has-erp':'')+'" aria-label="Menu client acheteur">'+globalThis.MegaBuyerNav.markup({path:p,count,legacy:true,professionalRole})+'</nav></header>';
  const item=(label,href)=>mNav(label,href,p===href);
  return '<header class="market-top"><div class="buyer-brand-row buyer-brand-only">'+brand()+'</div><nav class="buyer-nav" aria-label="Menu acheteur">'+item("Accueil","/commerce")+item("Mon panier ("+count+")","/commerce/panier")+item("Connexion","/commerce/connexion")+item("Créer un compte","/commerce/inscription")+(erp?item("Espace ERP",erp):"")+'</nav></header>';
 }
